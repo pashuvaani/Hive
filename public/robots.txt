@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hive2k27.pashuvaani.com/sitemap.xml
+
