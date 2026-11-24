@@ -32,7 +32,7 @@ export default function NeuralCanvas() {
         vx: (Math.random() - 0.5) * 0.7,
         vy: (Math.random() - 0.5) * 0.7,
         radius: Math.random() * 2 + 1.2,
-        baseColor: Math.random() > 0.3 ? '#00C6FF' : '#6EC6FF',
+        baseColor: Math.random() > 0.3 ? '#00F0FF' : '#818CF8',
         alpha: Math.random() * 0.6 + 0.2
       });
     }
@@ -81,7 +81,7 @@ export default function NeuralCanvas() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fillStyle = p.baseColor;
-        ctx.shadowColor = '#00C6FF';
+        ctx.shadowColor = '#00F0FF';
         ctx.shadowBlur = 8;
         ctx.globalAlpha = p.alpha;
         ctx.fill();
@@ -99,7 +99,7 @@ export default function NeuralCanvas() {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = '#00C6FF';
+            ctx.strokeStyle = '#00F0FF';
             ctx.globalAlpha = (1 - cdist / 110) * 0.22;
             ctx.lineWidth = 1;
             ctx.stroke();

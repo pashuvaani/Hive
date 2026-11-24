@@ -7,13 +7,16 @@
   --font-mono: 'JetBrains Mono', monospace;
   --font-tech: 'Rajdhani', sans-serif;
 
-  --color-hive-navy: #071A3D;
-  --color-hive-card: #0A2148;
-  --color-hive-royal: #0B3D91;
-  --color-hive-electric: #00C6FF;
-  --color-hive-sky: #6EC6FF;
-  --color-hive-silver: #C5D4E6;
-  --color-hive-white: #F4F8FF;
+  /* Modern Hackathon Color Tokens (Deep Obsidian + Cyber Cyan & Neon Violet) */
+  --color-hive-navy: #080C14;
+  --color-hive-card: #0F172A;
+  --color-hive-royal: #1E293B;
+  --color-hive-electric: #00F0FF;
+  --color-hive-sky: #38BDF8;
+  --color-hive-purple: #8B5CF6;
+  --color-hive-emerald: #10B981;
+  --color-hive-silver: #94A3B8;
+  --color-hive-white: #FFFFFF;
 }
 
 @layer base {
@@ -26,14 +29,15 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #071A3D;
-    color: #C5D4E6;
+    background-color: #080C14;
+    color: #CBD5E1;
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
+    color: #FFFFFF;
   }
 
   .font-tech {
@@ -41,12 +45,13 @@
   }
 }
 
-/* Glassmorphism Cards & Panels */
+/* Glassmorphism Cards & Panels - Sleek Obsidian Glass */
 .glass-card {
-  background: rgba(10, 33, 72, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(110, 198, 255, 0.20);
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
 }
 
 .glass-card-hover {
@@ -54,34 +59,35 @@
 }
 
 .glass-card-hover:hover {
-  border-color: rgba(0, 198, 255, 0.45);
+  border-color: rgba(0, 240, 255, 0.45);
+  background: rgba(15, 23, 42, 0.88);
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px -8px rgba(3, 12, 28, 0.75), 0 0 24px rgba(0, 198, 255, 0.25);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.25);
 }
 
 /* Glow Utilities */
 .electric-glow {
-  box-shadow: 0 0 25px rgba(0, 198, 255, 0.45);
+  box-shadow: 0 0 25px rgba(0, 240, 255, 0.5), 0 0 50px rgba(99, 102, 241, 0.25);
 }
 
 .electric-glow-sm {
-  box-shadow: 0 0 14px rgba(0, 198, 255, 0.35);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
 }
 
 .text-electric-glow {
-  text-shadow: 0 0 20px rgba(0, 198, 255, 0.7), 0 0 40px rgba(0, 198, 255, 0.3);
+  text-shadow: 0 0 20px rgba(0, 240, 255, 0.7), 0 0 45px rgba(99, 102, 241, 0.4);
 }
 
-/* Background Cyber Grid & Vignette */
+/* Background Cyber Grid & Vignette - Deep Atmospheric Obsidian Mesh */
 .cyber-bg {
-  background-color: #071A3D;
+  background-color: #080C14;
   background-image: 
-    radial-gradient(ellipse at 80% 15%, rgba(0, 198, 255, 0.12) 0%, transparent 55%),
-    radial-gradient(ellipse at 15% 85%, rgba(11, 61, 145, 0.25) 0%, transparent 60%),
-    radial-gradient(ellipse at 50% 50%, rgba(110, 198, 255, 0.05) 0%, transparent 70%),
-    linear-gradient(to right, rgba(110, 198, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(110, 198, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(ellipse at 80% 12%, rgba(0, 240, 255, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 15% 85%, rgba(99, 102, 241, 0.16) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.06) 0%, transparent 65%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
 /* Hero Scanning & Image Blends */
@@ -96,8 +102,8 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, #00C6FF, #F4F8FF, #00C6FF, transparent);
-  box-shadow: 0 0 15px #00C6FF, 0 0 25px #00C6FF;
+  background: linear-gradient(90deg, transparent, #00F0FF, #FFFFFF, #6366F1, transparent);
+  box-shadow: 0 0 15px #00F0FF, 0 0 25px #6366F1;
   animation: scanAnim 3.5s ease-in-out infinite alternate;
 }
 
@@ -160,17 +166,17 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #071A3D;
+  background: #080C14;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #0B3D91;
+  background: #1E293B;
   border-radius: 4px;
-  border: 1px solid rgba(110, 198, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #00C6FF;
+  background: #00F0FF;
 }
 
 /* Kinetic Typography Loader Animations */
@@ -204,6 +210,7 @@
   min-height: 100vh;
   perspective: 1200px;
   overflow: hidden;
+  background-color: #080C14;
 }
 
 .char {
@@ -213,7 +220,56 @@
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transform-style: preserve-3d;
   will-change: transform, opacity;
-  color: #F4F8FF;
-  text-shadow: 0 0 30px rgba(0, 198, 255, 0.8), 0 0 60px rgba(0, 198, 255, 0.4);
+  color: #FFFFFF;
+  text-shadow: 0 0 30px rgba(0, 240, 255, 0.8), 0 0 60px rgba(99, 102, 241, 0.5);
+}
+
+/* =========================================================================
+   FLAWLESS SINGLE-PAGE PRINT STYLESHEET FOR HIVE 2K27 PASS
+   ========================================================================= */
+@media print {
+  /* 1. Hide Fixed Navigation, Audio Player, Footer, Buttons, Non-Print Elements */
+  nav,
+  footer,
+  .audio-player,
+  button,
+  .no-print,
+  #audio-player,
+  .print-hide {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  /* 2. Reset html and body for clean single-page printing */
+  html, body {
+    background: #FFFFFF !important;
+    color: #080C14 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 3. Force the printable pass to stay strictly on Page 1 */
+  .printable-pass-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 680px !important;
+    margin: 10px auto !important;
+    padding: 24px !important;
+    background: #080C14 !important;
+    color: #FFFFFF !important;
+    border: 3px solid #00F0FF !important;
+    border-radius: 16px !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    page-break-before: avoid !important;
+    box-shadow: none !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 1cm;
+  }
 }
 
