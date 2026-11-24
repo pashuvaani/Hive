@@ -192,7 +192,7 @@ export default function Registration() {
     if (step > 1) setStep(step - 1);
   };
 
-  const handleFinalSubmit = (e) => {
+  Submit = (e) => {
     e.preventDefault();
     if (!validateStep4()) return;
 
@@ -290,7 +290,7 @@ export default function Registration() {
               className="w-full sm:w-auto px-8 py-3.5 rounded-full font-bold bg-[#00C6FF] text-[#071A3D] hover:bg-[#6EC6FF] electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider"
             >
               Explore Innovation Tracks
-            </Link>
+            </Link>const handleFinal
           </div>
 
         </div>
