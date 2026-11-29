@@ -165,11 +165,9 @@ export default function Registration() {
     if (step > 1) setStep(step - 1);
   };
 
-<<<<<<< HEAD
-  Submit = (e) => {
-=======
+
   const handleFinalSubmit = async (e) => {
->>>>>>> d635e0b6d7758fb65768801e92db9814db0f9ff7
+
     e.preventDefault();
     if (!validateStep4()) return;
 
@@ -476,11 +474,7 @@ export default function Registration() {
             >
               Return to Homepage
             </Link>
-            <Link
-              to="/challenges"
-              className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all text-xs font-mono uppercase tracking-wider"
-            >
-
+            
             <Link
               to="/challenges"
               className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all text-xs font-mono uppercase tracking-wider"
