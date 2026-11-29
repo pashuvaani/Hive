@@ -25,3 +25,10 @@ dist-ssr
 
 /backend/.env
 /backend/node_modules/
+# Environment variables (NEVER upload secrets)
+.env
+.env.*
+!.env.example
+
+# Backend environment files
+server/.env

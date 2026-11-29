@@ -24,36 +24,33 @@ export default function App() {
   // phase: 'loading' → 'exiting' → 'done'
   const [phase, setPhase] = useState('loading');
 
-  // Single shared audio ref — created here, passed to both the loader and AudioPlayer
+  // Single shared audio ref for automatic background soundtrack
   const audioRef = useRef(null);
 
-  // Attempt auto-playing sound on load; fallback to first interaction if browser blocks
+  // Play song directly on load without any buttons or prompts
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = 0.6;
+    audio.volume = 0.65;
     audio.loop = true;
 
-    // 1. Try to play immediately
-    const playPromise = audio.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        // Autoplay policy blocked audio without prior user gesture.
-        // Listen for the very first interaction anywhere to unlock audio.
-        const unlockAudio = () => {
-          if (audio.paused) {
-            audio.play().catch(() => {});
-          }
-          window.removeEventListener('click', unlockAudio);
-          window.removeEventListener('touchstart', unlockAudio);
-          window.removeEventListener('keydown', unlockAudio);
-          window.removeEventListener('pointerdown', unlockAudio);
-        };
+    const playAudio = () => {
+      if (audio && audio.paused) {
+        audio.play().catch(() => {});
+      }
+    };
 
-        window.addEventListener('click', unlockAudio, { once: true });
-        window.addEventListener('touchstart', unlockAudio, { once: true });
-        window.addEventListener('keydown', unlockAudio, { once: true });
-        window.addEventListener('pointerdown', unlockAudio, { once: true });
+    // Attempt direct playback immediately
+    const promise = audio.play();
+    if (promise !== undefined) {
+      promise.catch(() => {
+        // If modern browser autoplay policy pauses audio, unlock on the very first touch, click, scroll or keypress
+        const events = ['click', 'pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'];
+        const unlock = () => {
+          playAudio();
+          events.forEach((ev) => window.removeEventListener(ev, unlock));
+        };
+        events.forEach((ev) => window.addEventListener(ev, unlock, { once: true, passive: true }));
       });
     }
   }, []);
@@ -94,14 +91,16 @@ export default function App() {
 
       {/* ── MAIN APP SHELL ─────────────────────────────────────── */}
       <div
-        className="flex flex-col min-h-screen bg-[#071A3D] text-[#C5D4E6] font-sans selection:bg-[#00C6FF] selection:text-[#071A3D]"
+        className="flex flex-col min-h-screen bg-[#080C14] text-[#CBD5E1] font-sans selection:bg-[#00F0FF] selection:text-[#080C14]"
         style={{
           opacity: phase === 'done' ? 1 : 0,
           transition: 'opacity 0.5s ease 0.1s',
           pointerEvents: phase === 'done' ? 'auto' : 'none',
         }}
       >
-        <Navbar />
+        <div className="no-print">
+          <Navbar />
+        </div>
         <main className="flex-grow">
           <Routes>
             <Route path="/"             element={<Home />} />
@@ -116,10 +115,14 @@ export default function App() {
           </Routes>
         </main>
 
-        {/* AudioPlayer controls — uses the same shared audioRef */}
-        <AudioPlayer audioRef={audioRef} visible={!isLoading} />
+        {/* Floating Audio Toggle Button (Sound On / Sound Off) */}
+        <div className="no-print">
+          <AudioPlayer audioRef={audioRef} visible={phase === 'done'} />
+        </div>
 
-        <Footer />
+        <div className="no-print">
+          <Footer />
+        </div>
       </div>
     </Router>
   );

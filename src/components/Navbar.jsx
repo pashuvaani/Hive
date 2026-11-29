@@ -35,8 +35,8 @@ export default function Navbar() {
     <header 
       className={`sticky top-0 z-50 w-full transition-all duration-300 ${
         scrolled 
-          ? 'bg-[#071A3D]/95 backdrop-blur-xl border-b border-[#00C6FF]/25 shadow-[0_10px_30px_rgba(7,26,61,0.8)]' 
-          : 'bg-[#071A3D]/70 backdrop-blur-md border-b border-[#6EC6FF]/15'
+          ? 'bg-[#080C14]/90 backdrop-blur-2xl border-b border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.8)]' 
+          : 'bg-[#080C14]/65 backdrop-blur-xl border-b border-white/5'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
@@ -45,59 +45,57 @@ export default function Navbar() {
         <Link 
           to="/" 
           onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#00C6FF] rounded-lg p-1"
+          className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#00F0FF] rounded-xl p-1.5 transition-all"
           aria-label="HIVE 2K27 Home"
         >
-          {/* Logo Icon Mark */}
-          <div className="relative w-11 h-11 flex items-center justify-center">
-            <div className="absolute inset-0 bg-[#00C6FF]/20 rounded-xl blur-md group-hover:bg-[#00C6FF]/40 transition-all duration-300"></div>
-            
-            <div className="relative w-11 h-11 rounded-xl border border-[#00C6FF]/50 bg-[#0A2148] flex items-center justify-center text-[#00C6FF] shadow-[0_0_15px_rgba(0,198,255,0.3)] group-hover:border-[#00C6FF] group-hover:scale-105 transition-all">
-              <svg className="w-7 h-7" viewBox="0 0 100 100" fill="none">
-                <polygon points="50,6 88,28 88,72 50,94 12,72 12,28" stroke="#00C6FF" strokeWidth="6" strokeLinejoin="round" fill="none" />
-                <path d="M50 24 V76 M24 50 H76" stroke="#6EC6FF" strokeWidth="5" strokeLinecap="round" />
-                <circle cx="50" cy="50" r="7" fill="#00C6FF" />
-                <circle cx="50" cy="24" r="3.5" fill="#F4F8FF" />
-                <circle cx="50" cy="76" r="3.5" fill="#F4F8FF" />
-                <circle cx="24" cy="50" r="3.5" fill="#F4F8FF" />
-                <circle cx="76" cy="50" r="3.5" fill="#F4F8FF" />
-              </svg>
+          {/* Official Cyber Beast Monogram Logo */}
+          <div className="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center flex-shrink-0">
+            <div className="absolute inset-0 bg-[#00F0FF]/40 rounded-xl blur-md group-hover:bg-[#00F0FF]/80 transition-all duration-300"></div>
+            <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border-2 border-[#00F0FF] overflow-hidden flex items-center justify-center p-1.5 shadow-[0_0_20px_rgba(0,240,255,0.6)] group-hover:scale-105 group-hover:border-white transition-all">
+              <img 
+                src="/images/hive-monogram.png" 
+                alt="HIVE 2K27 Logo Emblem" 
+                className="w-full h-full object-contain"
+              />
             </div>
           </div>
 
           {/* Typography */}
           <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xl sm:text-2xl font-black tracking-wider text-[#F4F8FF] font-display">
+            <div className="flex items-center gap-2">
+              <span className="text-xl sm:text-2xl font-black tracking-wider text-white font-display">
                 HIVE
               </span>
-              <span className="text-xl sm:text-2xl font-black text-[#00C6FF] font-display text-electric-glow">
+              <span className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#00F0FF] to-[#818CF8] font-display text-electric-glow">
                 2K27
               </span>
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30 tracking-wider">
+                DATES: TBA
+              </span>
             </div>
-            <span className="text-[9px] tracking-widest text-[#6EC6FF] font-mono -mt-1 hidden sm:block font-semibold uppercase">
-              Health • Innovation • Veterinary • Engineering
+            <span className="text-[9px] tracking-widest text-[#94A3B8] font-mono -mt-0.5 hidden sm:block font-semibold uppercase">
+              PashuVaani × GADVASU • Where Code Meets Care
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden xl:flex items-center gap-1 lg:gap-2">
+        <nav className="hidden xl:flex items-center gap-1 lg:gap-1.5 p-1 rounded-2xl bg-[#0F172A]/70 border border-white/5 backdrop-blur-md">
           {navLinks.map((link) => {
             const active = isActive(link.path);
             return (
               <Link
                 key={link.name}
                 to={link.path}
-                className={`relative px-3.5 py-2 text-xs lg:text-sm font-medium transition-all duration-200 rounded-lg group ${
+                className={`relative px-3.5 py-2 text-xs lg:text-sm font-medium transition-all duration-200 rounded-xl group ${
                   active 
-                    ? 'text-[#00C6FF] font-semibold bg-[#0A2148]/80 shadow-[0_0_12px_rgba(0,198,255,0.15)]' 
-                    : 'text-[#C5D4E6] hover:text-[#F4F8FF] hover:bg-[#0A2148]/50'
+                    ? 'text-white font-semibold bg-white/10 shadow-[0_0_15px_rgba(0,240,255,0.2)] border border-white/10' 
+                    : 'text-[#94A3B8] hover:text-white hover:bg-white/5'
                 }`}
               >
                 <span>{link.name}</span>
                 {active && (
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-[2px] bg-[#00C6FF] rounded-full shadow-[0_0_10px_#00C6FF]"></span>
+                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-[2px] bg-gradient-to-r from-[#00F0FF] to-[#818CF8] rounded-full shadow-[0_0_10px_#00F0FF]"></span>
                 )}
               </Link>
             );
@@ -109,26 +107,26 @@ export default function Navbar() {
           <Link
             to="/register"
             id="nav-register-btn"
-            className="relative group inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-[#00C6FF] text-[#071A3D] hover:bg-[#6EC6FF] transition-all duration-300 electric-glow transform hover:-translate-y-0.5 active:translate-y-0"
+            className="relative group inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-r from-[#00F0FF] via-[#38BDF8] to-[#818CF8] text-[#080C14] hover:opacity-95 transition-all duration-300 shadow-[0_0_25px_rgba(0,240,255,0.4)] transform hover:-translate-y-0.5 active:translate-y-0"
           >
-            <Sparkles className="w-4 h-4 text-[#071A3D] group-hover:rotate-12 transition-transform" />
-            <span className="font-display uppercase tracking-wider">Register Your Team</span>
+            <Sparkles className="w-4 h-4 text-[#080C14] group-hover:rotate-12 transition-transform" />
+            <span className="font-display uppercase tracking-wider font-extrabold">Register Team</span>
           </Link>
         </div>
 
         {/* Mobile Menu Button */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="xl:hidden p-2.5 text-[#C5D4E6] hover:text-[#00C6FF] hover:bg-[#0A2148] rounded-xl border border-[#6EC6FF]/20 transition-all focus:outline-none"
+          className="xl:hidden p-2.5 text-[#94A3B8] hover:text-[#00F0FF] hover:bg-white/5 rounded-xl border border-white/10 transition-all focus:outline-none"
           aria-label="Toggle Navigation Menu"
         >
-          {mobileMenuOpen ? <X className="w-6 h-6 text-[#00C6FF]" /> : <Menu className="w-6 h-6" />}
+          {mobileMenuOpen ? <X className="w-6 h-6 text-[#00F0FF]" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-[#071A3D]/98 backdrop-blur-2xl border-b border-[#00C6FF]/30 px-5 pt-4 pb-8 space-y-3 shadow-2xl animate-in slide-in-from-top-4 duration-200">
+        <div className="xl:hidden bg-[#080C14]/98 backdrop-blur-3xl border-b border-white/10 px-5 pt-4 pb-8 space-y-3 shadow-2xl animate-in slide-in-from-top-4 duration-200">
           <div className="flex flex-col space-y-1">
             {navLinks.map((link) => {
               const active = isActive(link.path);
@@ -139,28 +137,28 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                     active
-                      ? 'bg-[#0A2148] text-[#00C6FF] border border-[#00C6FF]/40 font-semibold'
-                      : 'text-[#C5D4E6] hover:bg-[#0A2148]/50 hover:text-white'
+                      ? 'bg-[#0F172A] text-[#00F0FF] border border-[#00F0FF]/40 font-semibold'
+                      : 'text-[#94A3B8] hover:bg-white/5 hover:text-white'
                   }`}
                 >
                   <span>{link.name}</span>
-                  {active && <span className="w-2 h-2 rounded-full bg-[#00C6FF] shadow-[0_0_8px_#00C6FF]"></span>}
+                  {active && <span className="w-2 h-2 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]"></span>}
                 </Link>
               );
             })}
           </div>
 
-          <div className="pt-4 border-t border-[#6EC6FF]/20">
+          <div className="pt-4 border-t border-white/10">
             <Link
               to="/register"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-bold bg-[#00C6FF] text-[#071A3D] hover:bg-[#6EC6FF] electric-glow transition-all font-display uppercase tracking-wider text-sm text-center"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-extrabold bg-gradient-to-r from-[#00F0FF] to-[#818CF8] text-[#080C14] hover:opacity-95 shadow-[0_0_20px_rgba(0,240,255,0.4)] transition-all font-display uppercase tracking-wider text-sm text-center"
             >
-              <Sparkles className="w-4 h-4 text-[#071A3D]" />
+              <Sparkles className="w-4 h-4 text-[#080C14]" />
               <span>Register Your Team</span>
             </Link>
-            <div className="mt-3 text-center text-[11px] font-mono text-[#6EC6FF]/80">
-              48 HOURS • DATE: TBA • GADVASU, LUDHIANA
+            <div className="mt-3 text-center text-[11px] font-mono text-[#00F0FF]">
+              48 HOURS • DATES TO BE ANNOUNCED (TBA) • GADVASU, LUDHIANA
             </div>
           </div>
         </div>
