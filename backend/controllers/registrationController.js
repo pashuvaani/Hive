@@ -29,6 +29,40 @@ export const createRegistration = async (req, res) => {
       verificationStatus: "pending"
     });
 
+    // 4. Sync registration to Google Sheets
+let sheetSynced = false;
+
+try {
+  const sheetResponse = await fetch(process.env.GOOGLE_SCRIPT_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      secret: process.env.SHEET_SYNC_SECRET,
+
+      ...registration.toObject(),
+
+      createdAt: registration.createdAt,
+      registrationStatus: registration.registrationStatus,
+      verificationStatus: registration.verificationStatus
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+
+  const sheetResult = await sheetResponse.json();
+
+  if (!sheetResult.success) {
+    throw new Error(sheetResult.message || "Google Sheet sync failed");
+  }
+
+  sheetSynced = true;
+  console.log("Google Sheet sync successful!");
+
+} catch (sheetError) {
+  console.error("Google Sheet sync failed:", sheetError.message);
+}
+
     // 4. Send email notification to admin
     let emailSent = false;
 
@@ -110,7 +144,8 @@ HIVE 2K27 Registration System
       success: true,
       message: "Registration saved successfully!",
       ticketId: registration.ticketId,
-      emailSent
+      emailSent,
+      sheetSynced
     });
 
   } catch (error) {
