@@ -178,7 +178,7 @@ export default function Registration() {
     // 1. Submit directly to HIVE Backend (MongoDB + Google Form Relay + Email to hivethehackathon@gmail.com)
     let _backendSuccess = false;
     try {
-      const response = await fetch('/api/register', {
+      const response = await fetch('/api/registrations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
