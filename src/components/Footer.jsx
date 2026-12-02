@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ExternalLink, Building2, MapPin } from 'lucide-react';
+import { ArrowUp, ExternalLink, Building2, MapPin, Phone, Mail } from 'lucide-react';
 import { InstagramIcon, LinkedinIcon, YoutubeIcon } from './SocialIcons';
 
 export default function Footer() {
@@ -48,6 +48,24 @@ export default function Footer() {
             <p className="text-xs text-[#94A3B8]/80 leading-relaxed max-w-sm">
               A 48-hour interdisciplinary innovation hackathon uniting veterinary science, artificial intelligence, animal health, and engineering to build transformative solutions for animals.
             </p>
+
+            {/* Direct Contact Info */}
+            <div className="pt-1 flex flex-col gap-1.5 text-xs font-mono text-[#CBD5E1]">
+              <a 
+                href="tel:+917073041236" 
+                className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                <span>+91 7073041236</span>
+              </a>
+              <a 
+                href="mailto:hivethehackthone@gmail.com" 
+                className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                <span>hivethehackthone@gmail.com</span>
+              </a>
+            </div>
 
             <div className="flex items-center gap-3 pt-2">
               <a 
@@ -148,6 +166,29 @@ export default function Footer() {
               </div>
               <div className="text-xs text-[#94A3B8]/80">
                 Ludhiana, Punjab, India
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#00F0FF]/30 space-y-2 shadow-[0_0_15px_rgba(0,240,255,0.1)]">
+              <div className="text-[11px] font-mono uppercase text-[#00F0FF] font-semibold flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#00F0FF]" />
+                <span>Direct Contact & Support</span>
+              </div>
+              <div className="flex flex-col space-y-1.5 text-xs font-mono">
+                <a 
+                  href="tel:+917073041236" 
+                  className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                  <span>+91 7073041236</span>
+                </a>
+                <a 
+                  href="mailto:hivethehackthone@gmail.com" 
+                  className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                  <span>hivethehackthone@gmail.com</span>
+                </a>
               </div>
             </div>
           </div>

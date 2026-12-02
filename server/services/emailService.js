@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'hivethehackathon@gmail.com';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'hivethehackthone@gmail.com';
 
 /**
  * Create transporter based on environment configuration.
@@ -154,7 +154,7 @@ export async function sendAdminNotification(registration) {
 
     <div class="footer">
       Organized by <strong>PashuVaani Tech Pvt. Ltd.</strong> in collaboration with <strong>GADVASU, Ludhiana</strong>.<br />
-      Direct notifications sent to <strong>hivethehackathon@gmail.com</strong>
+      Direct notifications sent to <strong>hivethehackthone@gmail.com</strong>
     </div>
   </div>
 </body>
@@ -235,7 +235,7 @@ export async function sendUserConfirmation(registration) {
         <li>Organizers will reach out on your registered phone (<strong>${registration.teamLeadPhone}</strong>) for screening updates.</li>
       </ul>
 
-      <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">Questions? Email us directly at <a href="mailto:hivethehackathon@gmail.com" style="color:#00F0FF;">hivethehackathon@gmail.com</a>.</p>
+      <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">Questions? Email us directly at <a href="mailto:hivethehackthone@gmail.com" style="color:#00F0FF;">hivethehackthone@gmail.com</a>.</p>
     </div>
   </div>
 </body>

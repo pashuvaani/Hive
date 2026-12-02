@@ -15,7 +15,8 @@ import {
   Printer,
   Download,
   QrCode,
-  Database
+  Database,
+  Mail
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import CyberPassGenerator from '../components/CyberPassGenerator';
@@ -253,7 +254,46 @@ export default function Registration() {
       console.warn('Form dispatch notice:', err);
     }
 
-    // 4. Persist local backup registry
+    // 4. Direct Cloud Email Delivery to hivethehackthone@gmail.com (Instant & Zero Server Setup)
+    try {
+      fetch('https://formsubmit.co/ajax/hivethehackthone@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          _subject: `🐝 [HIVE 2K27 REGISTRATION] Team ${formData.teamName} (${generatedId})`,
+          _template: 'table',
+          _captcha: 'false',
+          Ticket_ID: generatedId,
+          Team_Name: formData.teamName,
+          Team_Size: `${formData.teamSize} Members`,
+          Team_Lead: formData.teamLeadName,
+          Lead_Phone: formData.teamLeadPhone,
+          Lead_Email: formData.teamLeadEmail || formData.email,
+          College_University: formData.collegeName,
+          City_State: formData.cityState,
+          Alternate_Phone: formData.alternatePhone || 'N/A',
+          Department_Stream: formData.departmentStream || 'N/A',
+          College_Type: formData.collegeType || 'N/A',
+          Referral_Source: formData.referralSource || 'N/A',
+          Member_2: `${formData.member2Name || 'N/A'} (Course: ${formData.member2Course || 'N/A'}, Year: ${formData.member2Year || 'N/A'})`,
+          Member_3: `${formData.member3Name || 'N/A'} (Course: ${formData.member3Course || 'N/A'}, Year: ${formData.member3Year || 'N/A'})`,
+          Member_4: `${formData.member4Name || 'N/A'} (Course: ${formData.member4Course || 'N/A'}, Year: ${formData.member4Year || 'N/A'})`,
+          Additional_Members: formData.additionalMembers || 'None',
+          Submitted_At: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+        })
+      }).then(res => res.json()).then(resData => {
+        console.log('📧 [EmailService] Direct email dispatch result:', resData);
+      }).catch(mailErr => {
+        console.warn('Direct email dispatch notice:', mailErr);
+      });
+    } catch (err) {
+      console.warn('FormSubmit notice:', err);
+    }
+
+    // 5. Persist local backup registry
     try {
       const existing = JSON.parse(localStorage.getItem('hive_registrations') || '[]');
       existing.push({
@@ -309,7 +349,7 @@ export default function Registration() {
                 <span>SAVED TO MONGODB, GOOGLE FORM & EMAILED TO ORGANIZERS</span>
               </div>
               <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
+                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackthone@gmail.com</strong>.
               </p>
               <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono text-emerald-400/90">
                 <span className="flex items-center gap-1.5">
@@ -327,8 +367,8 @@ export default function Registration() {
               </div>
             </div>
 
-            {/* Prominent Direct Download & Print Action Buttons */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            {/* Prominent Direct Download, Print & Email Action Buttons */}
+            <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
               <button
                 onClick={() => {
                   generateAndDownloadPass({ ticketId, formData });
@@ -339,19 +379,53 @@ export default function Registration() {
                     colors: ['#00F0FF', '#818CF8', '#10B981', '#FFFFFF']
                   });
                 }}
-                className="w-full sm:w-auto px-8 py-4 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] hover:text-white electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-xl group"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] hover:text-white electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-xl group"
               >
                 <Download className="w-4 h-4 text-[#080C14] group-hover:text-white transition-colors" />
-                <span>Download Official Pass (PNG)</span>
+                <span>Download Pass (PNG)</span>
               </button>
 
               <button
                 onClick={() => window.print()}
-                className="w-full sm:w-auto px-6 py-4 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#FFFFFF] hover:bg-[#1E293B] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#FFFFFF] hover:bg-[#1E293B] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
                 <Printer className="w-4 h-4 text-[#00F0FF]" />
-                <span>Print / Save as PDF</span>
+                <span>Print / PDF</span>
               </button>
+
+              <a
+                href={`mailto:hivethehackthone@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
+`HIVE 2K27 OFFICIAL REGISTRATION DETAILS
+=======================================
+Ticket ID: ${ticketId}
+Team Name: ${formData.teamName}
+Team Size: ${formData.teamSize} Members
+
+TEAM LEAD:
+Name: ${formData.teamLeadName}
+Phone: ${formData.teamLeadPhone}
+Email: ${formData.teamLeadEmail || formData.email}
+
+INSTITUTION & LOCATION:
+College / University: ${formData.collegeName}
+City / State: ${formData.cityState}
+Alternate Phone: ${formData.alternatePhone || 'N/A'}
+Department / Stream: ${formData.departmentStream || 'N/A'}
+
+SQUAD ROSTER:
+- Leader: ${formData.teamLeadName} (${formData.teamLeadPhone})
+- Member 2: ${formData.member2Name || 'N/A'} (${formData.member2Course || ''} ${formData.member2Year || ''})
+- Member 3: ${formData.member3Name || 'N/A'} (${formData.member3Course || ''} ${formData.member3Year || ''})
+- Member 4: ${formData.member4Name || 'N/A'} (${formData.member4Course || ''} ${formData.member4Year || ''})
+${formData.additionalMembers ? `- Additional Members: ${formData.additionalMembers}\n` : ''}
+Sent to hivethehackthone@gmail.com
+`
+                )}`}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#080C14] border border-emerald-400/60 text-emerald-400 hover:bg-emerald-500/15 transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                <Mail className="w-4 h-4 text-emerald-400" />
+                <span>Email Details to Organisers</span>
+              </a>
             </div>
           </div>
 

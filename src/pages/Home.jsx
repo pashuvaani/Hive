@@ -5,17 +5,14 @@ import {
   Sparkles, 
   Activity, 
   Stethoscope, 
-  Code2, 
   Clock, 
   Calendar, 
   MapPin, 
-  Compass, 
   Lightbulb
 } from 'lucide-react';
 import NeuralCanvas from '../components/NeuralCanvas';
 import BioScanner from '../components/BioScanner';
 import CyberCountdown from '../components/CyberCountdown';
-import FunnyFAQ from '../components/FunnyFAQ';
 import PashuTrustStrip from '../components/PashuTrustStrip';
 
 export default function Home() {
@@ -54,6 +51,7 @@ export default function Home() {
     }
   ];
 
+  /* Commented out as cohort section is commented out
   const profileCards = [
     {
       role: "CARD 1 — THE VETS & VET STUDENTS",
@@ -91,6 +89,7 @@ export default function Home() {
       body: "You've seen how ideas work in the real world. Help teams figure out whether their brilliant idea has potential beyond a PowerPoint slide."
     }
   ];
+  */
 
   const steps = [
     {
@@ -411,8 +410,9 @@ export default function Home() {
       </section>
 
       {/* ========================================================
-          SECTION 4 — WHY HIVE?
+          SECTION 4 — WHY HIVE? (COMMENTED DOWN AS REQUESTED — SHIFTED TO ABOUT PAGE)
           ======================================================== */}
+      {/*
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
         <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
           <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
@@ -429,10 +429,7 @@ export default function Home() {
           </p>
         </div>
 
-        {/* 3 Visual Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          
-          {/* Card 1 */}
           <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
             <div>
               <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#00F0FF]/40 flex items-center justify-center text-[#00F0FF] mb-5 shadow-[0_0_15px_rgba(0,198,255,0.2)]">
@@ -453,11 +450,10 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Card 2 */}
           <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#00F0FF]/40 flex flex-col justify-between bg-gradient-to-b from-[#0F172A] to-[#080C14]">
             <div>
               <div className="w-14 h-14 rounded-2xl bg-[#00F0FF]/20 border border-[#00F0FF] flex items-center justify-center text-[#00F0FF] mb-5 electric-glow">
-                <Code2 className="w-7 h-7" />
+                <span className="font-mono font-bold text-lg">&lt;/&gt;</span>
               </div>
               <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
                 PILLAR 02
@@ -474,11 +470,10 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Card 3 */}
           <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
             <div>
               <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#818CF8]/40 flex items-center justify-center text-[#818CF8] mb-5 shadow-[0_0_15px_rgba(110,198,255,0.2)]">
-                <Compass className="w-7 h-7" />
+                <span className="font-mono font-bold text-lg">⚛</span>
               </div>
               <span className="text-[10px] font-mono font-bold text-[#818CF8] tracking-wider uppercase">
                 PILLAR 03
@@ -494,13 +489,14 @@ export default function Home() {
               → Ensuring scientific validity
             </div>
           </div>
-
         </div>
       </section>
+      */}
 
       {/* ========================================================
-          SECTION 5 — WHO CAN JOIN THE HIVE?
+          SECTION 5 — WHO CAN JOIN THE HIVE? (COMMENTED DOWN AS REQUESTED)
           ======================================================== */}
+      {/*
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
         <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
           <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
@@ -514,39 +510,7 @@ export default function Home() {
           </p>
         </div>
 
-        {/* 5 Premium Profile Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          {profileCards.map((card, i) => (
-            <div 
-              key={i}
-              className="glass-card glass-card-hover rounded-2xl p-6 border border-[#818CF8]/20 flex flex-col justify-between group"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
-                    {card.role}
-                  </span>
-                  <span className="w-2 h-2 rounded-full bg-[#00F0FF]"></span>
-                </div>
-                <h3 className="text-xl font-black text-[#FFFFFF] font-display mb-1 group-hover:text-[#00F0FF] transition-colors">
-                  {card.title}
-                </h3>
-                <div className="text-[10px] font-mono text-[#818CF8] font-bold uppercase mb-4">
-                  {card.tag}
-                </div>
-                <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                  {card.body}
-                </p>
-              </div>
-
-              <div className="mt-6 pt-3 border-t border-[#818CF8]/15 flex items-center justify-between text-xs font-mono text-[#818CF8]">
-                <span>Welcome to HIVE</span>
-                <span className="text-white font-bold">100% ELIGIBLE</span>
-              </div>
-            </div>
-          ))}
-
-          {/* 6th Card: Closing Manifesto Callout */}
           <div className="glass-card rounded-2xl p-6 border border-[#00F0FF]/40 bg-gradient-to-br from-[#0F172A] to-[#080C14] flex flex-col justify-between">
             <div className="space-y-3">
               <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
@@ -576,8 +540,8 @@ export default function Home() {
             </div>
           </div>
         </div>
-
       </section>
+      */}
 
       {/* ========================================================
           SECTION 6 — THE 48-HOUR EXPERIENCE
@@ -647,49 +611,9 @@ export default function Home() {
       </section>
 
       {/* ========================================================
-          SECTION 7 — THE UNFILTERED HIVE FAQ (FUNNY, UNIQUE, INTERACTIVE)
-          ======================================================== */}
-      <div className="border-t border-[#818CF8]/15">
-        <FunnyFAQ />
-      </div>
-
-      {/* ========================================================
-          SECTION 8 — ORGANISERS & INCUBATION TRUST STRIP
+          SECTION 7 — ORGANISERS & INCUBATION TRUST STRIP
           ======================================================== */}
       <PashuTrustStrip />
-
-      {/* ========================================================
-          SECTION 9 — FINAL CTA
-          ======================================================== */}
-      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/20 relative overflow-hidden">
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1E293B]/60 via-[#080C14] to-[#0F172A] p-10 sm:p-20 border border-[#00F0FF]/50 text-center shadow-[0_0_60px_rgba(0,198,255,0.3)]">
-          
-          <div className="max-w-3xl mx-auto space-y-6 relative z-10">
-            <h2 className="text-3xl sm:text-6xl font-black text-[#FFFFFF] font-display leading-[1.05]">
-              THE FUTURE OF ANIMAL HEALTH NEEDS YOU.
-            </h2>
-
-            <p className="text-base sm:text-xl text-[#00F0FF] font-medium italic">
-              Ideas that heal. Technology that transforms. People who make it happen.
-            </p>
-
-            <div className="pt-2">
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2.5 px-10 py-4 rounded-full font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all duration-300 font-display uppercase tracking-widest text-sm sm:text-base transform hover:-translate-y-1 shadow-[0_0_25px_rgba(0,198,255,0.5)] cursor-pointer"
-              >
-                <Sparkles className="w-5 h-5 text-[#080C14]" />
-                <span>JOIN THE HIVE</span>
-              </Link>
-            </div>
-
-            <p className="text-xs font-mono text-[#818CF8] tracking-widest uppercase font-semibold">
-              48 HOURS. REAL PROBLEMS. LIMITLESS POSSIBILITIES.
-            </p>
-          </div>
-
-        </div>
-      </section>
 
     </div>
   );

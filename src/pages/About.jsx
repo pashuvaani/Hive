@@ -8,7 +8,9 @@ import {
   Eye, 
   Lightbulb, 
   ArrowRight,
-  ExternalLink
+  ExternalLink,
+  Stethoscope,
+  Code2
 } from 'lucide-react';
 import OneHealthVisual from '../components/OneHealthVisual';
 import Perspective3DCard from '../components/Perspective3DCard';
@@ -141,6 +143,92 @@ export default function About() {
             <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
               Not building AI just because AI is trending. Not making an app that nobody asked for. Not calling every idea "revolutionary" before testing it. Innovation isn't about looking cool on a pitch deck — it's about making a difference outside of one.
             </p>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Collaborative Synergy — Why HIVE? */}
+      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
+        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
+          <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
+            COLLABORATIVE SYNERGY
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display">
+            WHY HIVE? WHY NOT JUST DO YOUR OWN THING?
+          </h2>
+          <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+            Because a vet can't be expected to know every line of code. And a coder can't be expected to know everything about animal health. But put them together, add a researcher who keeps asking "Where's the evidence?", and suddenly, the conversation gets interesting.
+          </p>
+          <p className="text-xs font-mono text-[#818CF8] font-semibold uppercase tracking-wider">
+            Different brains. Different skills. One shared mission.
+          </p>
+        </div>
+
+        {/* 3 Visual Pillars */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Pillar 1 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#00F0FF]/40 flex items-center justify-center text-[#00F0FF] mb-5 shadow-[0_0_15px_rgba(0,198,255,0.2)]">
+                <Stethoscope className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                PILLAR 01
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Veterinary Knowledge
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Understand the problems. Bring clinical ground truth, pathology insight, herd behavior, and the real friction points that farmers and veterinarians encounter daily.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#818CF8] font-semibold">
+              → Identifying what actually matters
+            </div>
+          </div>
+
+          {/* Pillar 2 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#00F0FF]/40 flex flex-col justify-between bg-gradient-to-b from-[#0F172A] to-[#080C14]">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#00F0FF]/20 border border-[#00F0FF] flex items-center justify-center text-[#00F0FF] mb-5 electric-glow">
+                <Code2 className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                PILLAR 02
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Technology & AI
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Build innovative solutions. Neural networks, embedded IoT sensors, computer vision, mobile diagnostic workflows, and low-power hardware that turns theory into real functioning prototypes.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#00F0FF] font-semibold">
+              → Transforming ideas into execution
+            </div>
+          </div>
+
+          {/* Pillar 3 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#818CF8]/40 flex items-center justify-center text-[#818CF8] mb-5 shadow-[0_0_15px_rgba(110,198,255,0.2)]">
+                <Compass className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#818CF8] tracking-wider uppercase">
+                PILLAR 03
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Research & Engineering
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Validate and improve ideas. Ask the critical "where's the evidence?", design statistical field trials, ensure biocompatibility, and test solutions under realistic agricultural conditions.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#818CF8] font-semibold">
+              → Ensuring scientific validity
+            </div>
           </div>
 
         </div>
