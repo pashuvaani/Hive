@@ -12,10 +12,10 @@ export default function CyberCountdown() {
   }, []);
 
   const statusCards = [
-    { label: 'HACKATHON DATES', value: 'TBA', sub: 'TO BE ANNOUNCED', color: '#00F0FF' },
-    { label: 'HACK DURATION', value: '48H', sub: 'NON-STOP INVENTING', color: '#818CF8' },
-    { label: 'VENUE PARTNER', value: 'GADVASU', sub: 'LUDHIANA, PUNJAB', color: '#10B981' },
-    { label: 'SQUAD SLOTS', value: 'OPEN', sub: 'PRE-REGISTRATION LIVE', color: '#00F0FF' },
+    { label: 'HACKATHON DATES', value: 'TBA', sub: 'TO BE ANNOUNCED', textClass: 'text-[#00F0FF]' },
+    { label: 'HACK DURATION', value: '48H', sub: 'NON-STOP INVENTING', textClass: 'text-[#818CF8]' },
+    { label: 'VENUE PARTNER', value: 'GADVASU', sub: 'LUDHIANA, PUNJAB', textClass: 'text-emerald-400' },
+    { label: 'SQUAD SLOTS', value: 'OPEN', sub: 'PRE-REGISTRATION LIVE', textClass: 'text-[#00F0FF]' },
   ];
 
   return (
@@ -61,8 +61,7 @@ export default function CyberCountdown() {
             <div className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-[#00F0FF]"></div>
             
             <span
-              className="text-2xl sm:text-3xl md:text-4xl font-black font-display tracking-tight text-[#FFFFFF] drop-shadow-[0_0_12px_rgba(0,198,255,0.5)]"
-              style={{ color: item.color }}
+              className={`text-2xl sm:text-3xl md:text-4xl font-black font-display tracking-tight drop-shadow-[0_0_12px_rgba(0,198,255,0.4)] ${item.textClass}`}
             >
               {item.value}
             </span>

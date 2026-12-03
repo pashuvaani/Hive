@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AudioPlayer from './components/AudioPlayer';
 import { KineticTypographyLoader } from './components/ui/loading-animation';
+import { ThemeProvider } from './context/ThemeContext';
 
 import Home from './pages/Home';
 import About from './pages/About';
@@ -26,48 +27,125 @@ export default function App() {
 
   // Single shared audio ref for automatic background soundtrack
   const audioRef = useRef(null);
+  const manualPauseRef = useRef(false);
 
-  // Play song directly on load without any buttons or prompts
+  const tryStartAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return Promise.resolve(false);
+
+    audio.muted = false;
+    audio.volume = 0.85;
+    audio.loop = true;
+
+    // Trim initial 1.0s digital silence so voice starts immediately when played
+    if (audio.currentTime < 1.0) {
+      try {
+        audio.currentTime = 1.0;
+      } catch {
+        // Ignore seek errors before metadata is loaded
+      }
+    }
+
+    const playPromise = audio.play();
+    if (playPromise === undefined) {
+      manualPauseRef.current = false;
+      return Promise.resolve(true);
+    }
+
+    return playPromise
+      .then(() => {
+        manualPauseRef.current = false;
+        return true;
+      })
+      .catch(() => {
+        return false;
+      });
+  }, []);
+
+  // Attempt direct playback from start & keep genuine user-activation listeners until audio actually starts
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = 0.65;
-    audio.loop = true;
 
-    const playAudio = () => {
-      if (audio && audio.paused) {
-        audio.play().catch(() => {});
+    const activationEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+    let listenersAttached = false;
+
+    const removeActivationListeners = () => {
+      if (!listenersAttached) return;
+      listenersAttached = false;
+      activationEvents.forEach((ev) => window.removeEventListener(ev, handleFirstGesture, { capture: true }));
+    };
+
+    const handleFirstGesture = (e) => {
+      if (e?.target instanceof Element && e.target.closest('[data-audio-toggle="true"]')) {
+        return;
+      }
+      if (manualPauseRef.current) {
+        removeActivationListeners();
+        return;
+      }
+      tryStartAudio().then((started) => {
+        if (started) {
+          removeActivationListeners();
+        }
+      });
+    };
+
+    const attachActivationListeners = () => {
+      if (listenersAttached) return;
+      listenersAttached = true;
+      activationEvents.forEach((ev) =>
+        window.addEventListener(ev, handleFirstGesture, { capture: true, passive: true })
+      );
+    };
+
+    const onPlay = () => {
+      manualPauseRef.current = false;
+      removeActivationListeners();
+    };
+
+    const onCanPlay = () => {
+      if (audio.paused && !manualPauseRef.current) {
+        tryStartAudio();
       }
     };
 
-    // Attempt direct playback immediately
-    const promise = audio.play();
-    if (promise !== undefined) {
-      promise.catch(() => {
-        // If modern browser autoplay policy pauses audio, unlock on the very first touch, click, scroll or keypress
-        const events = ['click', 'pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'];
-        const unlock = () => {
-          playAudio();
-          events.forEach((ev) => window.removeEventListener(ev, unlock));
-        };
-        events.forEach((ev) => window.addEventListener(ev, unlock, { once: true, passive: true }));
-      });
-    }
-  }, []);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('canplay', onCanPlay);
 
-  const handleFinishLoading = () => {
-    setPhase('exiting');
+    tryStartAudio().then((started) => {
+      if (!started) {
+        attachActivationListeners();
+      }
+    });
+
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('canplay', onCanPlay);
+      removeActivationListeners();
+    };
+  }, [tryStartAudio]);
+
+  const handleFinishLoading = useCallback(() => {
+    setPhase((prev) => (prev === 'loading' ? 'exiting' : prev));
     setTimeout(() => setPhase('done'), 650);
-  };
+  }, []);
 
   const isLoading = phase !== 'done';
 
   return (
-    <Router>
+    <ThemeProvider>
+      <Router>
       <ScrollToTop />
 
       {/* Single hidden audio element — always in the DOM from frame 1 */}
-      <audio ref={audioRef} src="/audio/hive-intro.mp3" preload="auto" loop />
+      <audio
+        ref={audioRef}
+        src="/audio/hive-intro.mp3"
+        preload="auto"
+        loop
+        playsInline
+      />
 
       {/* ── LOADING SCREEN ─────────────────────────────────────── */}
       {isLoading && (
@@ -84,14 +162,14 @@ export default function App() {
             onComplete={handleFinishLoading}
             onSkip={handleFinishLoading}
             showSkip={true}
-            audioRef={audioRef}
+            onStartAudio={tryStartAudio}
           />
         </div>
       )}
 
       {/* ── MAIN APP SHELL ─────────────────────────────────────── */}
       <div
-        className="flex flex-col min-h-screen bg-[#080C14] text-[#CBD5E1] font-sans selection:bg-[#00F0FF] selection:text-[#080C14]"
+        className="flex flex-col min-h-screen font-sans selection:bg-[#00F0FF] selection:text-[#080C14]"
         style={{
           opacity: phase === 'done' ? 1 : 0,
           transition: 'opacity 0.5s ease 0.1s',
@@ -117,13 +195,21 @@ export default function App() {
 
         {/* Floating Audio Toggle Button (Sound On / Sound Off) */}
         <div className="no-print">
-          <AudioPlayer audioRef={audioRef} visible={phase === 'done'} />
+          <AudioPlayer
+            audioRef={audioRef}
+            visible={phase === 'done'}
+            onStartAudio={tryStartAudio}
+            onManualPause={() => {
+              manualPauseRef.current = true;
+            }}
+          />
         </div>
 
         <div className="no-print">
           <Footer />
         </div>
       </div>
-    </Router>
+      </Router>
+    </ThemeProvider>
   );
 }

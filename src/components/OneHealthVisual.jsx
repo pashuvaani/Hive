@@ -1,203 +1,192 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { HeartPulse, PawPrint, Trees, Sparkles, Activity } from 'lucide-react';
 
 const PILLARS = [
   {
+    id: 'intersection',
+    name: 'One Health Core',
+    subtitle: 'Where Everything Intersects',
+    badge: 'THE INTERSECTION',
+    icon: Sparkles,
+    gradient: 'linear-gradient(145deg, #0284C7 0%, #2563EB 55%, #1E1B4B 100%)',
+    accent: '#38BDF8',
+    desc: "Animal health doesn't stop at the barn door or veterinary clinic. It directly shapes human food safety, pandemic resilience, rural livelihoods, and climate balance.",
+    quote: '“Zoom out, ask better questions, and engineer for the complete living triad.”',
+    points: [
+      'Clinicians & engineers co-designing deployable interventions',
+      'Validated on real livestock, canine, and hospital workflows at GADVASU',
+      'Built to survive real farms — not just pitch decks',
+    ],
+  },
+  {
     id: 'animal',
     name: 'Animal Health',
+    subtitle: 'Diagnostics & Welfare',
+    badge: 'PILLAR 01 · ANIMAL',
     icon: PawPrint,
-    color: '#00F0FF',
-    coords: 'top',
-    desc: 'Zoonotic prevention, livestock epidemiology, antimicrobial stewardship & clinical welfare.',
-    points: ['75% of emerging diseases originate in animals', 'Early animal surveillance prevents human epidemics']
+    gradient: 'linear-gradient(145deg, #0891B2 0%, #0369A1 55%, #0C4A6E 100%)',
+    accent: '#22D3EE',
+    desc: 'Early infectious-disease screening, assistive mobility hardware, clinical monitoring, and herd epidemiology for livestock, poultry, and companion animals.',
+    quote: '“A cow cannot describe its fever; smart telemetry translates every silent signal.”',
+    points: [
+      '75% of emerging human infectious diseases originate in animals',
+      'Real-time bio-acoustics & thermal imaging catch mastitis and respiratory distress early',
+      'Zero-restraint assistive tools reduce surgical and clinical trauma',
+    ],
   },
   {
     id: 'human',
     name: 'Human Health',
+    subtitle: 'Zoonoses & Food Safety',
+    badge: 'PILLAR 02 · HUMAN',
     icon: HeartPulse,
-    color: '#818CF8',
-    coords: 'left',
-    desc: 'Public health, food safety, nutrition, and protecting rural agricultural communities.',
-    points: ['Safe dairy and meat supplies', 'Preventing cross-species antimicrobial resistance']
+    gradient: 'linear-gradient(145deg, #7C3AED 0%, #4F46E5 55%, #1E1B4B 100%)',
+    accent: '#A78BFA',
+    desc: 'Protecting dairy farmers, veterinary practitioners, pet families, and food supply chains from zoonotic spillover and antimicrobial resistance.',
+    quote: '“Healthier herds safeguard rural incomes and antibiotic efficacy for generations.”',
+    points: [
+      'Adulteration-free milk and cold-chain residue traceability',
+      'Lowering cross-species antimicrobial resistance through precision dosing',
+      'Early outbreak isolation before community transmission',
+    ],
   },
   {
     id: 'environmental',
     name: 'Environmental Health',
+    subtitle: 'Ecology & Climate',
+    badge: 'PILLAR 03 · PLANET',
     icon: Trees,
-    color: '#10B981',
-    coords: 'right',
-    desc: 'Ecosystem balance, pasture quality, climate emissions, and water sanitation.',
-    points: ['Methane reduction through smart feeding', 'Soil and groundwater pathogen control']
-  }
+    gradient: 'linear-gradient(145deg, #059669 0%, #0D9488 55%, #042F2E 100%)',
+    accent: '#34D399',
+    desc: 'Ration optimization to cut enteric methane, precision pasture telemetry, bio-waste biorefineries, and watershed pathogen control.',
+    quote: '“Efficient nutrition cuts farm feed cost and greenhouse intensity together.”',
+    points: [
+      'Least-cost smart ration balancing trims methane per litre of milk',
+      'Clean manure-to-energy and bio-waste valorization loops',
+      'Heat-stress and air-quality sensing for resilient shelters',
+    ],
+  },
 ];
 
 export default function OneHealthVisual() {
-  const [selectedPillar, setSelectedPillar] = useState('intersection');
+  const [selectedId, setSelectedId] = useState('intersection');
+  const active = PILLARS.find((p) => p.id === selectedId) || PILLARS[0];
+  const ActiveIcon = active.icon;
 
   return (
-    <div className="w-full glass-card rounded-3xl p-6 sm:p-10 border border-[#818CF8]/20 relative overflow-hidden">
-      {/* Background radial ambient lights */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#00F0FF]/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        
-        {/* Left: Interactive Diagram Graphic */}
-        <div className="lg:col-span-7 flex flex-col items-center justify-center relative min-h-[380px] sm:min-h-[420px]">
-          
-          {/* SVG Connection Lines & Orbit */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 400">
-            {/* Triangular Network Links */}
-            <line x1="200" y1="90" x2="110" y2="280" stroke="#00F0FF" strokeWidth="2" strokeDasharray="4 4" opacity="0.4" />
-            <line x1="200" y1="90" x2="290" y2="280" stroke="#00F0FF" strokeWidth="2" strokeDasharray="4 4" opacity="0.4" />
-            <line x1="110" y1="280" x2="290" y2="280" stroke="#00F0FF" strokeWidth="2" strokeDasharray="4 4" opacity="0.4" />
-
-            {/* Pulsing center circle */}
-            <circle cx="200" cy="220" r="45" fill="none" stroke="#00F0FF" strokeWidth="1.5" opacity="0.6" className="radar-pulse" />
-          </svg>
-
-          {/* Top Circle: Animal Health */}
-          <button
-            onClick={() => setSelectedPillar('animal')}
-            className={`absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 p-4 sm:p-5 rounded-2xl transition-all duration-300 z-10 flex flex-col items-center group cursor-pointer ${
-              selectedPillar === 'animal'
-                ? 'bg-[#0F172A] border-2 border-[#00F0FF] shadow-[0_0_25px_rgba(0,198,255,0.4)] scale-105'
-                : 'bg-[#0F172A]/80 border border-[#818CF8]/30 hover:border-[#00F0FF] hover:scale-105'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-full bg-[#00F0FF]/20 flex items-center justify-center text-[#00F0FF] mb-2 group-hover:scale-110 transition-transform">
-              <PawPrint className="w-5 h-5" />
-            </div>
-            <span className="text-xs sm:text-sm font-bold font-display text-[#FFFFFF]">
-              Animal Health
-            </span>
-            <span className="text-[10px] font-mono text-[#00F0FF]">
-              Diagnostics & Welfare
-            </span>
-          </button>
-
-          {/* Bottom Left Circle: Human Health */}
-          <button
-            onClick={() => setSelectedPillar('human')}
-            className={`absolute bottom-4 sm:bottom-6 left-4 sm:left-12 p-4 sm:p-5 rounded-2xl transition-all duration-300 z-10 flex flex-col items-center group cursor-pointer ${
-              selectedPillar === 'human'
-                ? 'bg-[#0F172A] border-2 border-[#00F0FF] shadow-[0_0_25px_rgba(0,198,255,0.4)] scale-105'
-                : 'bg-[#0F172A]/80 border border-[#818CF8]/30 hover:border-[#00F0FF] hover:scale-105'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-full bg-[#818CF8]/20 flex items-center justify-center text-[#818CF8] mb-2 group-hover:scale-110 transition-transform">
-              <HeartPulse className="w-5 h-5" />
-            </div>
-            <span className="text-xs sm:text-sm font-bold font-display text-[#FFFFFF]">
-              Human Health
-            </span>
-            <span className="text-[10px] font-mono text-[#818CF8]">
-              Zoonoses & Food Safety
-            </span>
-          </button>
-
-          {/* Bottom Right Circle: Environmental Health */}
-          <button
-            onClick={() => setSelectedPillar('environmental')}
-            className={`absolute bottom-4 sm:bottom-6 right-4 sm:right-12 p-4 sm:p-5 rounded-2xl transition-all duration-300 z-10 flex flex-col items-center group cursor-pointer ${
-              selectedPillar === 'environmental'
-                ? 'bg-[#0F172A] border-2 border-[#00F0FF] shadow-[0_0_25px_rgba(0,198,255,0.4)] scale-105'
-                : 'bg-[#0F172A]/80 border border-[#818CF8]/30 hover:border-[#00F0FF] hover:scale-105'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-full bg-[#94A3B8]/20 flex items-center justify-center text-[#FFFFFF] mb-2 group-hover:scale-110 transition-transform">
-              <Trees className="w-5 h-5" />
-            </div>
-            <span className="text-xs sm:text-sm font-bold font-display text-[#FFFFFF]">
-              Environmental Health
-            </span>
-            <span className="text-[10px] font-mono text-[#94A3B8]">
-              Ecology & Climate
-            </span>
-          </button>
-
-          {/* Center Intersection: ONE HEALTH */}
-          <button
-            onClick={() => setSelectedPillar('intersection')}
-            className={`p-5 rounded-full z-20 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 ${
-              selectedPillar === 'intersection'
-                ? 'bg-gradient-to-tr from-[#1E293B] to-[#00F0FF] text-[#080C14] shadow-[0_0_35px_rgba(0,198,255,0.7)] scale-110'
-                : 'bg-[#080C14] border-2 border-[#00F0FF] text-[#00F0FF] hover:scale-105 shadow-[0_0_15px_rgba(0,198,255,0.3)]'
-            }`}
-          >
-            <Sparkles className="w-6 h-6 mb-1 text-[#FFFFFF]" />
-            <span className="text-xs font-black font-display uppercase tracking-widest text-[#FFFFFF]">
-              ONE HEALTH
-            </span>
-            <span className="text-[9px] font-mono font-bold text-[#FFFFFF]">
-              INTERSECTION
-            </span>
-          </button>
-
-        </div>
-
-        {/* Right: Explanatory Details Card */}
-        <div className="lg:col-span-5 bg-[#080C14]/90 p-6 rounded-2xl border border-[#818CF8]/20 space-y-4">
+    <div className="w-full glass-card rounded-3xl p-5 sm:p-8 border border-[#818CF8]/20 relative overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left: Interactive Triad Selector Matrix (6 cols) */}
+        <div className="lg:col-span-6 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-[#00F0FF] uppercase tracking-wider">
-              {selectedPillar === 'intersection' ? 'CORE INTERSECTION' : 'DOMAIN FOCUS'}
+            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#00F0FF]">
+              ONE HEALTH TRIAD · CLICK A NODE
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0F172A] text-[#818CF8]">
-              CLICK CIRCLES TO EXPLORE
+            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#080C14]/80 border border-white/10 text-[#94A3B8]">
+              4 Views
             </span>
           </div>
 
-          {selectedPillar === 'intersection' ? (
-            <div className="space-y-3">
-              <h3 className="text-xl font-black text-[#FFFFFF] font-display">
-                The One Health Paradigm
-              </h3>
-              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                Animal health doesn't stop with animals. It directly impacts our food security, human longevity, and the ecosystem. At HIVE 2K27, we build solutions that look at the complete interconnected triad.
-              </p>
-              <div className="p-3 rounded-xl bg-[#0F172A] border border-[#00F0FF]/30 text-xs text-[#00F0FF] font-mono">
-                "Zoom out, ask better questions, and engineer for the whole ecosystem."
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {(() => {
-                const pillar = PILLARS.find(p => p.id === selectedPillar);
-                const Icon = pillar.icon;
-                return (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Icon className="w-5 h-5 text-[#00F0FF]" />
-                      <h3 className="text-lg font-bold text-[#FFFFFF] font-display">
-                        {pillar.name}
-                      </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-auto">
+            {PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
+              const isSelected = selectedId === pillar.id;
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  onClick={() => setSelectedId(pillar.id)}
+                  className={`text-left rounded-2xl p-4 border transition-all cursor-pointer relative overflow-hidden group ${
+                    isSelected
+                      ? 'bg-[#0F172A] border-[#00F0FF] shadow-[0_0_24px_rgba(0,240,255,0.22)] -translate-y-0.5'
+                      : 'bg-[#080C14]/70 border-white/10 hover:border-[#00F0FF]/45'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+                      style={{
+                        backgroundColor: `${pillar.accent}1F`,
+                        border: `1px solid ${pillar.accent}55`,
+                        color: pillar.accent,
+                      }}
+                    >
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                      {pillar.desc}
-                    </p>
-                    <div className="space-y-1.5 pt-2">
-                      {pillar.points.map((pt, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-[#FFFFFF]">
-                          <Activity className="w-3.5 h-3.5 text-[#00F0FF] shrink-0 mt-0.5" />
-                          <span>{pt}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-          )}
+                    <span
+                      className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${
+                        isSelected
+                          ? 'bg-[#00F0FF]/15 text-[#00F0FF] border-[#00F0FF]/40'
+                          : 'bg-white/5 text-[#94A3B8] border-white/10'
+                      }`}
+                    >
+                      {isSelected ? 'ACTIVE' : 'INSPECT'}
+                    </span>
+                  </div>
 
-          <div className="pt-2">
-            <button
-              onClick={() => setSelectedPillar('intersection')}
-              className="text-xs font-mono text-[#00F0FF] hover:underline flex items-center gap-1"
-            >
-              <span>Reset to Central One Health View</span>
-            </button>
+                  <div className="text-sm font-black font-display text-white">
+                    {pillar.name}
+                  </div>
+                  <div className="text-[11px] font-mono text-[#94A3B8] mt-0.5">
+                    {pillar.subtitle}
+                  </div>
+                </button>
+              );
+            })}
           </div>
+
+          <p className="text-[11px] font-mono text-[#94A3B8]">
+            Every HIVE 2K27 problem statement links animal telemetry, clinical care, and sustainable real-world impact.
+          </p>
         </div>
 
+        {/* Right: Vibrant Live Detail Dossier (6 cols) */}
+        <div className="lg:col-span-6 flex">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={active.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              style={{ background: active.gradient }}
+              className="preserve-white w-full rounded-3xl p-6 sm:p-8 text-white border border-white/25 shadow-xl flex flex-col justify-between gap-5 relative overflow-hidden"
+            >
+              <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+
+              <div className="space-y-4 relative z-10">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-full bg-black/25 border border-white/20 text-[10px] font-mono font-bold uppercase tracking-wider">
+                    {active.badge}
+                  </span>
+                  <ActiveIcon className="w-6 h-6 text-white/90" />
+                </div>
+
+                <h3 className="text-2xl sm:text-3xl font-black font-display leading-tight">
+                  {active.name}
+                </h3>
+
+                <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
+                  {active.desc}
+                </p>
+
+                <div className="p-3.5 rounded-2xl bg-black/25 border border-white/15 text-xs font-mono text-cyan-100 italic">
+                  {active.quote}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-3 border-t border-white/20 relative z-10">
+                {active.points.map((pt, i) => (
+                  <div key={i} className="flex items-start gap-2 text-xs text-white/95">
+                    <Activity className="w-3.5 h-3.5 text-cyan-200 shrink-0 mt-0.5" />
+                    <span>{pt}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

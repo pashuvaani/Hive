@@ -3,7 +3,24 @@
  * Renders a crisp 1200x680 px retina PNG ticket pass for instant download.
  */
 
-export function generateAndDownloadPass({ ticketId, formData }) {
+function loadImageSafe(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 1200);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = src;
+  });
+}
+
+export async function generateAndDownloadPass({ ticketId, formData }) {
   const width = 1200;
   const height = 680;
 
@@ -68,18 +85,23 @@ export function generateAndDownloadPass({ ticketId, formData }) {
   ctx.stroke();
 
   // 5. Header Bar (Top Section)
-  // Bee Icon / Logo Box
-  ctx.fillStyle = '#080C14';
+  // HIVE Circuit Monogram Box
+  ctx.fillStyle = '#0F172A';
   roundRect(ctx, 50, 50, 64, 64, 16);
   ctx.fill();
-  ctx.strokeStyle = '#00F0FF';
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.font = '36px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('🐝', 82, 82);
+  const logoImg = await loadImageSafe('/images/hive-monogram-dark.png');
+  if (logoImg) {
+    ctx.drawImage(logoImg, 58, 58, 48, 48);
+  } else {
+    ctx.font = '36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🐝', 82, 82);
+  }
 
   // Brand Titles
   ctx.textAlign = 'left';

@@ -2,9 +2,9 @@
  * =========================================================================
  * HIVE 2K27 • Google Apps Script Webhook & Instant Email Dispatcher
  * =========================================================================
- * 
+ *
  * Instructions to connect your Google Form directly to Email & Backend:
- * 
+ *
  * 1. Open your Google Form (or the Google Sheet linked to the form responses).
  * 2. Click the three vertical dots (⋮) in Google Forms, or click 'Extensions' in Google Sheets.
  * 3. Click 'Apps Script'.
@@ -17,7 +17,7 @@
  *    - Event Source: From spreadsheet (or From form)
  *    - Event Type: On form submit
  * 9. Click 'Save' and grant permissions.
- * 
+ *
  * Done! Every time someone submits your Google Form:
  * 1. An instant email with all squad details will be sent directly to:
  *    hivethehackthone@gmail.com
@@ -68,7 +68,7 @@ function onFormSubmit(e) {
       var size = payload.teamSize || '4';
 
       var subject = '🐝 [HIVE 2K27 NEW REGISTRATION] Team ' + teamName + ' - ' + leadName;
-      var plainBody = 
+      var plainBody =
         'HIVE 2K27 NEW REGISTRATION RECEIVED\n' +
         '===================================\n\n' +
         'Team Name: ' + teamName + '\n' +

@@ -91,7 +91,7 @@ export default function Events() {
               onClick={() => setSelectedEvent(event)}
               className="glass-card glass-card-hover rounded-2xl overflow-hidden border border-[#818CF8]/20 cursor-pointer flex flex-col justify-between group"
             >
-              <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+              <div className="preserve-white relative h-48 w-full overflow-hidden bg-slate-900">
                 <img 
                   src={event.image} 
                   alt={event.title} 
