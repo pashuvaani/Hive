@@ -166,7 +166,9 @@ export default function Registration() {
     if (step > 1) setStep(step - 1);
   };
 
+
   const handleFinalSubmit = async (e) => {
+
     e.preventDefault();
     if (!validateStep4()) return;
 
@@ -177,7 +179,7 @@ export default function Registration() {
     // 1. Submit directly to HIVE Backend (MongoDB + Google Form Relay + Email to hivethehackathon@gmail.com)
     let _backendSuccess = false;
     try {
-      const response = await fetch('/api/register', {
+      const response = await fetch('/api/registrations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -546,12 +548,14 @@ Sent to hivethehackthone@gmail.com
             >
               Return to Homepage
             </Link>
+            
             <Link
               to="/challenges"
               className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all text-xs font-mono uppercase tracking-wider"
             >
               Explore Innovation Tracks →
             </Link>
+
           </div>
 
         </div>
