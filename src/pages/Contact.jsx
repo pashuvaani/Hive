@@ -6,7 +6,9 @@ import {
   ExternalLink, 
   Navigation,
   Building2,
-  MessageSquare
+  MessageSquare,
+  Phone,
+  Mail
 } from 'lucide-react';
 import { InstagramIcon, LinkedinIcon, YoutubeIcon } from '../components/SocialIcons';
 
@@ -177,6 +179,36 @@ export default function Contact() {
 
           {/* Right Column: Venue & Organisation Info (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
+            
+            {/* Direct Contact & Helpdesk Card */}
+            <div className="glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/40 space-y-3 shadow-[0_0_25px_rgba(0,240,255,0.15)] bg-gradient-to-br from-[#0F172A] to-[#080C14]">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#00F0FF] uppercase">
+                <Phone className="w-4 h-4 text-[#00F0FF]" />
+                <span>DIRECT HELPDESK & SUPPORT</span>
+              </div>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display">
+                Get in Touch Directly
+              </h3>
+              <p className="text-xs text-[#94A3B8] leading-relaxed">
+                Have questions regarding team formation, logistics, or challenges? Reach the HIVE 2K27 organizing committee directly.
+              </p>
+              <div className="pt-2 flex flex-col space-y-2.5 text-xs font-mono">
+                <a 
+                  href="tel:+917073041236" 
+                  className="flex items-center gap-2.5 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
+                  <span className="font-bold">+91 7073041236</span>
+                </a>
+                <a 
+                  href="mailto:hivethehackthone@gmail.com" 
+                  className="flex items-center gap-2.5 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#00F0FF] flex-shrink-0" />
+                  <span className="font-bold">hivethehackthone@gmail.com</span>
+                </a>
+              </div>
+            </div>
             
             {/* Organiser Card */}
             <div className="glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/30 space-y-4">
