@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, ExternalLink, Building2, MapPin } from 'lucide-react';
-import { InstagramIcon, LinkedinIcon, YoutubeIcon } from './SocialIcons';
+import { InstagramIcon, LinkedinIcon } from './SocialIcons';
+import { HiveLogoMark, NvidiaLogoMark, PashuVaaniWordmark, VliifLogoMark, XyzLogoMark } from './BrandMarks';
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -20,12 +21,8 @@ export default function Footer() {
           {/* Col 1: Brand Info (5 cols) */}
           <div className="lg:col-span-5 flex flex-col items-start space-y-4">
             <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-[#00F0FF] bg-white overflow-hidden p-1.5 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.5)] group-hover:scale-105 transition-transform flex-shrink-0">
-                <img 
-                  src="/images/hive-monogram.png" 
-                  alt="HIVE Logo" 
-                  className="w-full h-full object-contain" 
-                />
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border border-[#00F0FF]/35 bg-[#0F172A]/90 overflow-hidden p-1.5 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.22)] group-hover:scale-105 group-hover:border-[#00F0FF] transition-all flex-shrink-0">
+                <HiveLogoMark className="w-full h-full object-contain" alt="HIVE Logo" />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
@@ -45,13 +42,13 @@ export default function Footer() {
               "Where Code Meets Care"
             </p>
 
-            <p className="text-xs text-[#94A3B8]/80 leading-relaxed max-w-sm">
+            <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-sm">
               A 48-hour interdisciplinary innovation hackathon uniting veterinary science, artificial intelligence, animal health, and engineering to build transformative solutions for animals.
             </p>
 
             <div className="flex items-center gap-3 pt-2">
               <a 
-                href="https://instagram.com" 
+                href="https://www.instagram.com/pashuvaani.ai?utm_source=ig_web_button_share_sheet&hvrq=ZDNlZDc0MzIxNw==" 
                 target="_blank" 
                 rel="noreferrer" 
                 className="w-9 h-9 rounded-full border border-[#818CF8]/25 bg-[#0F172A]/60 flex items-center justify-center hover:text-[#00F0FF] hover:border-[#00F0FF] hover:bg-[#0F172A] transition-all"
@@ -60,22 +57,13 @@ export default function Footer() {
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a 
-                href="https://linkedin.com" 
+                href="https://share.google/V77pZZ2ULfXzuzRHy" 
                 target="_blank" 
                 rel="noreferrer" 
                 className="w-9 h-9 rounded-full border border-[#818CF8]/25 bg-[#0F172A]/60 flex items-center justify-center hover:text-[#00F0FF] hover:border-[#00F0FF] hover:bg-[#0F172A] transition-all"
                 aria-label="LinkedIn"
               >
                 <LinkedinIcon className="w-4 h-4" />
-              </a>
-              <a 
-                href="https://youtube.com" 
-                target="_blank" 
-                rel="noreferrer" 
-                className="w-9 h-9 rounded-full border border-[#818CF8]/25 bg-[#0F172A]/60 flex items-center justify-center hover:text-[#00F0FF] hover:border-[#00F0FF] hover:bg-[#0F172A] transition-all"
-                aria-label="YouTube"
-              >
-                <YoutubeIcon className="w-4 h-4" />
               </a>
             </div>
           </div>
@@ -119,35 +107,50 @@ export default function Footer() {
               Partnership & Venue
             </h4>
 
-            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#818CF8]/20 space-y-2">
-              <div className="text-[11px] font-mono uppercase text-[#818CF8] font-semibold flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#00F0FF]" />
-                <span>Organised By</span>
+            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#818CF8]/20 space-y-2.5">
+              <div className="text-[11px] font-mono uppercase text-[#818CF8] font-semibold flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-[#00F0FF]" />
+                  <span>Organised By</span>
+                </span>
+                <a
+                  href="https://pashuvaani.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] text-[#00F0FF] hover:underline"
+                >
+                  <span>pashuvaani.com</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
               </div>
-              <div className="text-sm font-bold text-[#FFFFFF]">
-                PashuVaani Tech Private Limited
-              </div>
-              <a 
-                href="https://pashuvaani.com/" 
-                target="_blank" 
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-[#00F0FF] hover:underline"
-              >
-                <span>https://pashuvaani.com/</span>
-                <ExternalLink className="w-3 h-3" />
+              <a href="https://pashuvaani.com/" target="_blank" rel="noreferrer" className="block w-fit">
+                <PashuVaaniWordmark className="h-9 w-auto object-contain" alt="PashuVaani Tech Pvt. Ltd." />
               </a>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#818CF8]/20 space-y-1.5">
+            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#818CF8]/20 space-y-2">
               <div className="text-[11px] font-mono uppercase text-[#818CF8] font-semibold flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#00F0FF]" />
-                <span>Venue Partner</span>
+                <span>Incubation &amp; Venue Partner</span>
               </div>
-              <div className="text-sm font-bold text-[#FFFFFF]">
-                Guru Angad Dev Veterinary and Animal Sciences University (GADVASU)
+              <VliifLogoMark className="h-10 w-auto object-contain" alt="VLIIF" />
+              <div className="text-xs text-[#94A3B8]/90">
+                VLIIF · GADVASU Campus, Ludhiana, Punjab
               </div>
-              <div className="text-xs text-[#94A3B8]/80">
-                Ludhiana, Punjab, India
+            </div>
+
+            <div className="px-4 py-3 rounded-xl bg-[#0F172A]/70 border border-[#818CF8]/20 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-mono uppercase text-[#818CF8] font-semibold">
+                  Ecosystem Partners
+                </div>
+                <div className="text-xs text-[#94A3B8]">
+                  AI Compute &amp; Domains
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <NvidiaLogoMark className="h-8 w-auto object-contain" alt="NVIDIA" />
+                <XyzLogoMark className="h-7 w-auto object-contain" alt=".xyz" />
               </div>
             </div>
           </div>

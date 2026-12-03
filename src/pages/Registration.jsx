@@ -1,56 +1,73 @@
 import React, { useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  CheckCircle2, 
-  ArrowRight, 
-  ArrowLeft, 
-  Sparkles, 
-  ShieldCheck, 
-  ExternalLink, 
+import { useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  ExternalLink,
   Calendar,
   MapPin,
   Clock,
-  Check,
   Loader2,
   Printer,
   Download,
   QrCode,
-  Database
+  Database,
+  ShieldCheck,
+  Check,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import CyberPassGenerator from '../components/CyberPassGenerator';
+import { PROBLEM_STATEMENTS } from '../data/problemStatementsData';
 import { generateAndDownloadPass } from '../utils/generatePassImage';
+import { HiveLogoMark, PashuVaaniIcon } from '../components/BrandMarks';
 
-const GOOGLE_FORM_BASE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/viewform';
-const GOOGLE_FORM_ACTION_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/formResponse';
+const GOOGLE_FORM_BASE_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/viewform';
+const GOOGLE_FORM_ACTION_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/formResponse';
+
+const STEPS = [
+  { num: 1, title: 'Squad Identity', sub: 'Team name, lead & track' },
+  { num: 2, title: 'Campus & Stream', sub: 'College, city & department' },
+  { num: 3, title: 'Team Roster', sub: 'Members 2 to 4 (or 5–6)' },
+  { num: 4, title: 'Confirm & Mint', sub: 'Review & get your pass' },
+];
+
+const ROSTER_SLOTS = [
+  { key: '2', label: 'Member 2' },
+  { key: '3', label: 'Member 3' },
+  { key: '4', label: 'Member 4' },
+];
 
 export default function Registration() {
+  const [searchParams] = useSearchParams();
+  const initialTrack = searchParams.get('track') || 'OPEN';
+
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [ticketId, setTicketId] = useState('');
-  const [viewMode, setViewMode] = useState('wizard'); // 'wizard' or 'embedded'
+  const [viewMode, setViewMode] = useState('wizard'); // 'wizard' | 'embedded'
   const hiddenFormRef = useRef(null);
 
-  // Form State matching all Google Form questions
   const [formData, setFormData] = useState({
-    // Step 1: Team Details
     email: '',
     teamName: '',
     teamLeadName: '',
     teamLeadPhone: '',
     teamLeadEmail: '',
-    teamSize: '4', // choices: 4, 5, 6
+    teamSize: '4',
+    challengeTrack: initialTrack,
 
-    // Step 2: College & Academic Details
     collegeName: '',
     cityState: '',
     alternatePhone: '',
-    collegeType: 'Government', // Government, Private, Deemed University, Other
-    departmentStream: 'Veterinary Science', // Veterinary Science, Engineering, Computer Science / IT, Biotechnology, Life Sciences
-    referralSource: 'GADVASU', // College, Social Media, Friends, Faculty, PashuVaani, GADVASU
+    collegeType: 'Government',
+    departmentStream: 'Veterinary Science',
+    referralSource: 'GADVASU',
 
-    // Step 3: Team Roster
     member2Name: '',
     member2Course: '',
     member2Year: '',
@@ -60,50 +77,39 @@ export default function Registration() {
     member4Name: '',
     member4Course: '',
     member4Year: '',
-    additionalMembers: '', // for 5th and 6th members
+    additionalMembers: '',
 
-    // Step 4: Confirmations
     detailsCorrect: 'Yes',
     agreeParticipate: 'Yes',
-    declarationAccepted: true
+    declarationAccepted: true,
   });
 
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? checked : value,
     }));
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+      setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
 
-  // Validation functions
   const validatePhone = (phone) => /^[6-9]\d{9}$/.test(phone.replace(/\D/g, ''));
   const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const validateStep1 = () => {
     const errs = {};
-    if (!formData.email.trim() || !validateEmail(formData.email)) {
-      errs.email = 'Please provide a valid primary email';
-    }
-    if (!formData.teamName.trim()) {
-      errs.teamName = 'Team name is required';
-    }
-    if (!formData.teamLeadName.trim()) {
-      errs.teamLeadName = 'Team lead name is required';
-    }
+    if (!formData.teamName.trim()) errs.teamName = 'Required';
+    if (!formData.email.trim() || !validateEmail(formData.email)) errs.email = 'Valid email required';
+    if (!formData.teamLeadName.trim()) errs.teamLeadName = 'Required';
     if (!formData.teamLeadPhone.trim() || !validatePhone(formData.teamLeadPhone)) {
-      errs.teamLeadPhone = 'Valid 10-digit Indian mobile number required (starts with 6-9)';
+      errs.teamLeadPhone = '10-digit mobile required';
     }
     if (!formData.teamLeadEmail.trim() || !validateEmail(formData.teamLeadEmail)) {
-      errs.teamLeadEmail = 'Valid team lead email required';
-    }
-    if (!['4', '5', '6'].includes(formData.teamSize)) {
-      errs.teamSize = 'Team size must be between 4 and 6 members';
+      errs.teamLeadEmail = 'Valid email required';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -111,14 +117,10 @@ export default function Registration() {
 
   const validateStep2 = () => {
     const errs = {};
-    if (!formData.collegeName.trim()) {
-      errs.collegeName = 'College / University name is required';
-    }
-    if (!formData.cityState.trim()) {
-      errs.cityState = 'City and State are required';
-    }
+    if (!formData.collegeName.trim()) errs.collegeName = 'Required';
+    if (!formData.cityState.trim()) errs.cityState = 'Required';
     if (!formData.alternatePhone.trim() || !validatePhone(formData.alternatePhone)) {
-      errs.alternatePhone = 'Valid 10-digit alternate mobile number required';
+      errs.alternatePhone = '10-digit mobile required';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -126,22 +128,15 @@ export default function Registration() {
 
   const validateStep3 = () => {
     const errs = {};
-    if (!formData.member2Name.trim()) errs.member2Name = 'Member 2 name is required';
-    if (!formData.member2Course.trim()) errs.member2Course = 'Member 2 course is required';
-    if (!formData.member2Year.trim()) errs.member2Year = 'Member 2 year of study is required';
-
-    if (!formData.member3Name.trim()) errs.member3Name = 'Member 3 name is required';
-    if (!formData.member3Course.trim()) errs.member3Course = 'Member 3 course is required';
-    if (!formData.member3Year.trim()) errs.member3Year = 'Member 3 year of study is required';
-
-    if (!formData.member4Name.trim()) errs.member4Name = 'Member 4 name is required';
-    if (!formData.member4Course.trim()) errs.member4Course = 'Member 4 course is required';
-    if (!formData.member4Year.trim()) errs.member4Year = 'Member 4 year of study is required';
+    ROSTER_SLOTS.forEach(({ key }) => {
+      if (!formData[`member${key}Name`].trim()) errs[`member${key}Name`] = 'Required';
+      if (!formData[`member${key}Course`].trim()) errs[`member${key}Course`] = 'Required';
+      if (!formData[`member${key}Year`].trim()) errs[`member${key}Year`] = 'Required';
+    });
 
     if ((formData.teamSize === '5' || formData.teamSize === '6') && !formData.additionalMembers.trim()) {
-      errs.additionalMembers = `Please list details for member ${formData.teamSize === '5' ? '5' : '5 & 6'} (Name, Course, Year)`;
+      errs.additionalMembers = `Enter Member ${formData.teamSize === '5' ? '5' : '5 & 6'} details`;
     }
-
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -149,7 +144,7 @@ export default function Registration() {
   const validateStep4 = () => {
     const errs = {};
     if (!formData.declarationAccepted) {
-      errs.declaration = 'You must accept the declaration and participation guidelines';
+      errs.declaration = 'Please accept the participation declaration';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -173,42 +168,26 @@ export default function Registration() {
     const generatedId = `HIVE-2K27-${Math.floor(100000 + Math.random() * 900000)}`;
     setTicketId(generatedId);
 
-    // 1. Submit directly to HIVE Backend (MongoDB + Google Form Relay + Email to hivethehackathon@gmail.com)
-    let _backendSuccess = false;
     try {
       const response = await fetch('/api/register', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ticketId: generatedId,
-          ...formData
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketId: generatedId, ...formData }),
       });
-
       if (response.ok) {
         const result = await response.json();
-        if (result.ticketId) {
-          setTicketId(result.ticketId);
-        }
-        _backendSuccess = true;
-        console.log('✅ [Backend] Successfully registered in MongoDB & dispatched notification:', result);
+        if (result.ticketId) setTicketId(result.ticketId);
       }
-    } catch (backendErr) {
-      console.warn('⚠️ [Backend] API notice (operating in dual client fallback):', backendErr);
+    } catch {
+      // fallback continues below
     }
 
-    // 2. Dual Background Submission: Native Hidden Form Submit (CORS-immune)
     try {
-      if (hiddenFormRef.current) {
-        hiddenFormRef.current.submit();
-      }
-    } catch (err) {
-      console.warn('Form submit fallback notice:', err);
+      if (hiddenFormRef.current) hiddenFormRef.current.submit();
+    } catch {
+      // safe fallback
     }
 
-    // 3. Direct Asynchronous POST Fetch (mode: 'no-cors')
     try {
       const formBody = new URLSearchParams();
       formBody.append('entry.211230778', formData.teamName);
@@ -236,138 +215,98 @@ export default function Registration() {
       formBody.append('entry.31589602', formData.referralSource);
       formBody.append('entry.1361262751', formData.detailsCorrect || 'Yes');
       formBody.append('entry.357741873', formData.agreeParticipate || 'Yes');
-      formBody.append('entry.1868302207', "I confirm that the information provided is accurate and that I agree to the event's registration and participation guidelines.");
+      formBody.append(
+        'entry.1868302207',
+        "I confirm that the information provided is accurate and that I agree to the event's registration and participation guidelines."
+      );
       formBody.append('emailAddress', formData.email || formData.teamLeadEmail);
 
       fetch(GOOGLE_FORM_ACTION_URL, {
         method: 'POST',
         mode: 'no-cors',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: formBody.toString()
-      }).catch((fetchErr) => {
-        console.warn('Direct fetch background notice:', fetchErr);
-      });
-    } catch (err) {
-      console.warn('Form dispatch notice:', err);
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formBody.toString(),
+      }).catch(() => {});
+    } catch {
+      // safe fallback
     }
 
-    // 4. Persist local backup registry
     try {
       const existing = JSON.parse(localStorage.getItem('hive_registrations') || '[]');
-      existing.push({
-        ticketId: generatedId,
-        submittedAt: new Date().toISOString(),
-        ...formData
-      });
+      existing.push({ ticketId: generatedId, submittedAt: new Date().toISOString(), ...formData });
       localStorage.setItem('hive_registrations', JSON.stringify(existing));
     } catch {
       // safe fallback
     }
 
-    // Realistic transmission delay for cyberpunk pulse animation
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSubmitted(true);
-
       try {
         confetti({
-          particleCount: 140,
+          particleCount: 110,
           spread: 85,
           origin: { y: 0.6 },
-          colors: ['#00F0FF', '#818CF8', '#FFFFFF', '#10B981']
+          colors: ['#00F0FF', '#818CF8', '#FFFFFF', '#10B981'],
         });
       } catch {
         // safe fallback
       }
-
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 1200);
+    }, 850);
   };
 
-  // SUCCESS SCREEN
   if (isSubmitted) {
     return (
-      <div className="min-h-screen py-10 lg:py-16 px-4 sm:px-6 lg:px-8 cyber-bg flex items-center justify-center">
+      <div className="min-h-screen py-10 lg:py-16 px-4 sm:px-6 lg:px-8 cyber-bg flex items-center justify-center overflow-x-hidden">
         <div className="max-w-4xl w-full space-y-6">
-          
-          {/* Top Success Banner (Hidden during print) */}
-          <div className="no-print glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/40 text-center relative overflow-hidden shadow-[0_0_50px_rgba(0,198,255,0.25)] space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-400 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.3)]">
+          <div className="no-print glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/40 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400 flex items-center justify-center text-emerald-400">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-black text-[#FFFFFF] font-display">
-              REGISTRATION OFFICIALLY CONFIRMED!
+              REGISTRATION CONFIRMED!
             </h2>
 
-            {/* Direct Multi-Channel Sync Success Badge (MongoDB + Google Form + Email) */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#080C14]/90 border border-emerald-500/40 text-left space-y-2.5 shadow-[0_0_25px_rgba(16,185,129,0.15)] max-w-2xl mx-auto">
-              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-mono font-bold text-emerald-400">
-                <Database className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
-                <span>SAVED TO MONGODB, GOOGLE FORM & EMAILED TO ORGANIZERS</span>
-              </div>
-              <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
-              </p>
-              <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono text-emerald-400/90">
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>MongoDB: <strong className="text-white">Saved</strong></span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Google Form: <strong className="text-white">Synced</strong></span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Admin Mail: <strong className="text-white">Dispatched</strong></span>
-                </span>
-              </div>
-            </div>
+            <p className="text-xs sm:text-sm text-[#94A3B8] max-w-xl mx-auto">
+              Your squad pass is ready below and synced with our registration database. Queries can be sent to{' '}
+              <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
+            </p>
 
-            {/* Prominent Direct Download & Print Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 onClick={() => {
                   generateAndDownloadPass({ ticketId, formData });
                   confetti({
-                    particleCount: 90,
-                    spread: 80,
+                    particleCount: 80,
+                    spread: 75,
                     origin: { y: 0.6 },
-                    colors: ['#00F0FF', '#818CF8', '#10B981', '#FFFFFF']
+                    colors: ['#00F0FF', '#818CF8', '#10B981', '#FFFFFF'],
                   });
                 }}
-                className="w-full sm:w-auto px-8 py-4 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] hover:text-white electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-xl group"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#080C14] group-hover:text-white transition-colors" />
+                <Download className="w-4 h-4" />
                 <span>Download Official Pass (PNG)</span>
               </button>
 
               <button
                 onClick={() => window.print()}
-                className="w-full sm:w-auto px-6 py-4 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#FFFFFF] hover:bg-[#1E293B] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#0F172A] border border-white/15 text-[#FFFFFF] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-[#00F0FF]" />
-                <span>Print / Save as PDF</span>
+                <span>Print / Save PDF</span>
               </button>
             </div>
           </div>
 
-          {/* ========================================================
-              OFFICIAL TEAM PASS (Renders in App & Single-Page Print)
-              ======================================================== */}
-          <div className="printable-pass-container glass-card rounded-3xl p-6 sm:p-8 border-2 border-[#00F0FF] relative overflow-hidden shadow-[0_0_50px_rgba(0,198,255,0.3)] bg-gradient-to-br from-[#080C14] via-[#0F172A] to-[#1E293B]">
-            
-            {/* Holographic Watermark */}
-            <div className="absolute top-0 right-0 w-80 h-80 bg-[#00F0FF]/5 rounded-full blur-3xl pointer-events-none"></div>
-
-            {/* Pass Header */}
+          {/* Printable Pass */}
+          <div className="preserve-white printable-pass-container glass-card rounded-3xl p-6 sm:p-8 border-2 border-[#00F0FF] relative overflow-hidden shadow-[0_0_50px_rgba(0,198,255,0.3)] bg-gradient-to-br from-[#080C14] via-[#0F172A] to-[#1E293B]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#00F0FF]/30">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#080C14] border border-[#00F0FF] flex items-center justify-center text-2xl shadow-md shrink-0">
-                  🐝
+                <div className="w-12 h-12 rounded-2xl bg-[#080C14]/90 border border-[#00F0FF]/50 p-1.5 flex items-center justify-center shrink-0">
+                  <HiveLogoMark onDark className="w-full h-full object-contain" alt="HIVE 2K27" />
                 </div>
                 <div>
                   <div className="text-xl font-black font-display text-white tracking-wider">
@@ -384,15 +323,12 @@ export default function Registration() {
                   ✓ VERIFIED SQUAD PASS
                 </span>
                 <span className="px-3 py-1 rounded-full bg-[#080C14] border border-white/20 text-[11px] font-mono font-bold text-white">
-                  ALL-ACCESS
+                  {formData.challengeTrack || 'OPEN'}
                 </span>
               </div>
             </div>
 
-            {/* Pass Body (Team & Roster Details) */}
             <div className="py-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              
-              {/* Left Column: Team info */}
               <div className="md:col-span-8 space-y-4">
                 <div>
                   <span className="text-[10px] font-mono text-[#818CF8] uppercase tracking-wider block font-bold">
@@ -408,7 +344,9 @@ export default function Registration() {
                     <span className="text-[10px] text-[#818CF8] block uppercase">Team Leader</span>
                     <span className="text-white font-bold text-sm truncate block">{formData.teamLeadName}</span>
                     <span className="text-[#94A3B8] text-[11px] block">{formData.teamLeadPhone}</span>
-                    <span className="text-[#94A3B8] text-[11px] truncate block">{formData.teamLeadEmail || formData.email}</span>
+                    <span className="text-[#94A3B8] text-[11px] truncate block">
+                      {formData.teamLeadEmail || formData.email}
+                    </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-0.5">
@@ -419,82 +357,73 @@ export default function Registration() {
                   </div>
                 </div>
 
-                {/* Tags Row */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono">
-                  <span className="px-3 py-1 rounded-lg bg-[#080C14] border border-[#00F0FF]/30 text-[#00F0FF] font-bold">
-                    ⚡ {formData.teamSize || '4'} SQUAD MEMBERS
-                  </span>
-                  <span className="px-3 py-1 rounded-lg bg-[#080C14] border border-[#818CF8]/30 text-[#818CF8] font-bold">
-                    🩺 {formData.departmentStream || 'VETERINARY & ENGINEERING'}
-                  </span>
+                <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-2 text-xs font-mono">
+                  <div className="text-[10px] text-[#818CF8] uppercase font-bold flex items-center justify-between">
+                    <span>Squad Roster ({formData.teamSize} Members)</span>
+                    <span className="text-[#00F0FF]">{formData.departmentStream}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#E2E8F0]">
+                    <div className="truncate">
+                      <strong className="text-[#00F0FF]">1.</strong> {formData.teamLeadName} (Lead)
+                    </div>
+                    <div className="truncate">
+                      <strong className="text-[#00F0FF]">2.</strong> {formData.member2Name} ({formData.member2Course})
+                    </div>
+                    <div className="truncate">
+                      <strong className="text-[#00F0FF]">3.</strong> {formData.member3Name} ({formData.member3Course})
+                    </div>
+                    <div className="truncate">
+                      <strong className="text-[#00F0FF]">4.</strong> {formData.member4Name} ({formData.member4Course})
+                    </div>
+                    {formData.additionalMembers && (
+                      <div className="sm:col-span-2 text-[#CBD5E1] pt-1 border-t border-white/10">
+                        <strong className="text-[#00F0FF]">+ Additional:</strong> {formData.additionalMembers}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Right Column: Ticket Box + QR Code */}
               <div className="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-[#080C14] border border-[#00F0FF]/40 text-center space-y-3">
-                <div className="text-[10px] font-mono text-[#818CF8] uppercase font-bold">
-                  OFFICIAL TICKET ID
+                <div className="w-24 h-24 rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg">
+                  <QrCode className="w-20 h-20 text-[#080C14]" />
                 </div>
-                <div className="text-xl sm:text-2xl font-black font-mono text-[#00F0FF] tracking-wider py-1 px-3 rounded-lg bg-[#0F172A] border border-[#00F0FF]/30 w-full truncate">
-                  {ticketId}
+                <div>
+                  <span className="text-[9px] font-mono text-[#94A3B8] uppercase tracking-widest block">
+                    OFFICIAL TICKET ID
+                  </span>
+                  <span className="text-sm font-black font-mono text-[#00F0FF] tracking-wider">
+                    {ticketId}
+                  </span>
                 </div>
-
-                {/* QR Code Graphic */}
-                <div className="w-28 h-28 bg-white rounded-xl p-2 flex items-center justify-center shadow-lg">
-                  <QrCode className="w-full h-full text-[#080C14]" />
+                <div className="w-full pt-2 border-t border-white/10 text-[10px] font-mono text-[#818CF8]">
+                  <div>DATES: TBA</div>
+                  <div className="text-white font-bold">GADVASU CAMPUS</div>
                 </div>
-                <span className="text-[10px] font-mono text-[#94A3B8]">
-                  SCAN AT GATE 1 FOR VENUE ACCESS
-                </span>
-              </div>
-
-            </div>
-
-            {/* Pass Footer Bar */}
-            <div className="pt-4 border-t border-[#00F0FF]/25 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono">
-              <div className="text-[#00F0FF] font-bold flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>DATES: TBA • 48 HOURS NON-STOP</span>
-              </div>
-              <div className="text-[#CBD5E1] flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#818CF8]" />
-                <span>GADVASU Campus, Ludhiana, Punjab</span>
               </div>
             </div>
-
           </div>
 
-          {/* Bottom Navigation Links (Hidden in print) */}
-          <div className="no-print pt-2 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              to="/"
-              className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-white/20 text-white hover:bg-[#1E293B] transition-all text-xs font-mono uppercase tracking-wider"
+          <div className="no-print text-center pt-2">
+            <button
+              onClick={() => {
+                setIsSubmitted(false);
+                setStep(1);
+              }}
+              className="text-xs font-mono text-[#94A3B8] hover:text-[#00F0FF] underline cursor-pointer"
             >
-              Return to Homepage
-            </Link>
-            <Link
-              to="/challenges"
-              className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all text-xs font-mono uppercase tracking-wider"
-            >
-              Explore Innovation Tracks →
-            </Link>
+              Register Another Team
+            </button>
           </div>
-
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen py-12 lg:py-16 px-4 sm:px-6 lg:px-8 cyber-bg">
-      {/* Invisible Target Iframe for Cross-Origin Google Form Submission */}
-      <iframe
-        name="google_form_submission_sink"
-        id="google_form_submission_sink"
-        title="Google Form Sink"
-        style={{ display: 'none', width: 0, height: 0, border: 0 }}
-      />
-      {/* Hidden Native Form that Posts Directly to Google Forms Endpoint */}
+    <div className="min-h-screen bg-[#080C14] cyber-bg py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative flex items-center overflow-x-hidden">
+      {/* Hidden Sink Iframe + Form */}
+      <iframe name="google_form_submission_sink" id="google_form_submission_sink" style={{ display: 'none' }} title="Form Sync" />
       <form
         ref={hiddenFormRef}
         action={GOOGLE_FORM_ACTION_URL}
@@ -525,724 +454,646 @@ export default function Registration() {
         <input type="hidden" name="entry.31589602" value={formData.referralSource} />
         <input type="hidden" name="entry.1361262751" value={formData.detailsCorrect || 'Yes'} />
         <input type="hidden" name="entry.357741873" value={formData.agreeParticipate || 'Yes'} />
-        <input type="hidden" name="entry.1868302207" value="I confirm that the information provided is accurate and that I agree to the event's registration and participation guidelines." />
+        <input
+          type="hidden"
+          name="entry.1868302207"
+          value="I confirm that the information provided is accurate and that I agree to the event's registration and participation guidelines."
+        />
         <input type="hidden" name="emailAddress" value={formData.email || formData.teamLeadEmail} />
       </form>
 
-      <div className="max-w-4xl mx-auto">
-        
-        {/* Header Block */}
-        <div className="text-center mb-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#0F172A] border border-[#00F0FF]/40 text-xs font-mono font-bold text-[#00F0FF] uppercase tracking-widest">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>OFFICIAL REGISTRATION PORTAL</span>
-          </div>
-          
-          <h1 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display tracking-tight">
-            READY TO BUILD SOMETHING THAT MATTERS?
-          </h1>
-
-          <p className="text-sm sm:text-base text-[#94A3B8] max-w-2xl mx-auto leading-relaxed">
-            Bring your knowledge. Find your people. Build solutions for a healthier animal world.
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#818CF8]">
-            <div className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#00F0FF]" />
-              <span>48-Hour Hackathon</span>
-            </div>
-            <span>•</span>
-            <div className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#00F0FF]" />
-              <span className="text-[#00F0FF] font-bold">Dates To Be Announced (TBA)</span>
-            </div>
-            <span>•</span>
-            <div className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#00F0FF]" />
-              <span>Venue: GADVASU, Ludhiana</span>
-            </div>
-          </div>
-        </div>
-
-        {/* View Mode Toggle: Interactive Wizard vs Direct Embedded Form */}
-        <div className="flex items-center justify-center mb-8">
-          <div className="flex items-center p-1 bg-[#0F172A] rounded-xl border border-[#818CF8]/25">
-            <button
-              onClick={() => setViewMode('wizard')}
-              className={`px-4 py-2 rounded-lg text-xs font-mono font-semibold transition-all ${
-                viewMode === 'wizard'
-                  ? 'bg-[#00F0FF] text-[#080C14] shadow-[0_0_12px_rgba(0,198,255,0.4)]'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Interactive Wizard (Auto-Saves to Form)
-            </button>
-            <button
-              onClick={() => setViewMode('embedded')}
-              className={`px-4 py-2 rounded-lg text-xs font-mono font-semibold transition-all ${
-                viewMode === 'embedded'
-                  ? 'bg-[#00F0FF] text-[#080C14] shadow-[0_0_12px_rgba(0,198,255,0.4)]'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-            >
-              Official Google Form Embed
-            </button>
-          </div>
-        </div>
-
-        {/* MODE A: EMBEDDED GOOGLE FORM */}
+      <div className="max-w-6xl w-full mx-auto">
         {viewMode === 'embedded' ? (
-          <div className="glass-card rounded-3xl p-4 sm:p-8 border border-[#818CF8]/25 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#818CF8]/15">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#00F0FF]" />
-                <span className="text-sm font-mono font-bold text-[#FFFFFF]">
-                  Official Google Forms Registration Iframe
-                </span>
+          <div className="glass-card rounded-[28px] p-5 sm:p-7 border border-white/15 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#FFFFFF]">
+                <ShieldCheck className="w-4 h-4 text-[#00F0FF]" />
+                <span>Official Google Forms Registration</span>
               </div>
-              <a
-                href={GOOGLE_FORM_BASE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-mono text-[#00F0FF] hover:underline flex items-center gap-1"
-              >
-                <span>Open in New Tab</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              <div className="flex items-center gap-3">
+                <a
+                  href={GOOGLE_FORM_BASE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-mono text-[#00F0FF] hover:underline flex items-center gap-1"
+                >
+                  <span>Open in New Tab</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  onClick={() => setViewMode('wizard')}
+                  className="px-4 py-1.5 rounded-full bg-[#00F0FF] text-[#080C14] text-xs font-mono font-bold cursor-pointer"
+                >
+                  Back to Quick Wizard
+                </button>
+              </div>
             </div>
-
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Note: This form requires an active Google Account sign-in for verified email collection and response persistence. If you prefer step-by-step guidance, switch back to the Interactive Wizard.
-            </p>
-
-            <div className="w-full rounded-2xl overflow-hidden border border-[#818CF8]/20 bg-white">
+            <div className="w-full rounded-2xl overflow-hidden border border-white/15 bg-white">
               <iframe
                 src={GOOGLE_FORM_BASE_URL}
                 title="HIVE 2K27 Google Form"
                 width="100%"
-                height="800"
+                height="680"
                 className="w-full"
                 frameBorder="0"
-                marginHeight="0"
-                marginWidth="0"
               >
                 Loading Google Form…
               </iframe>
             </div>
           </div>
         ) : (
-          /* MODE B: INTERACTIVE WIZARD */
-          <div className="glass-card rounded-3xl p-6 sm:p-10 border border-[#818CF8]/25 shadow-2xl">
-            
-            {/* Step Progress Tracker */}
-            <div className="mb-8">
-              <div className="grid grid-cols-4 gap-2 mb-3">
-                {[
-                  { num: 1, label: 'Team Info' },
-                  { num: 2, label: 'College' },
-                  { num: 3, label: 'Team Roster' },
-                  { num: 4, label: 'Declaration' },
-                ].map((s) => (
-                  <div key={s.num} className="flex flex-col items-center text-center">
-                    <div 
-                      className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-mono font-bold mb-1 transition-all ${
-                        step === s.num
-                          ? 'bg-[#00F0FF] text-[#080C14] ring-4 ring-[#00F0FF]/20'
-                          : step > s.num
-                          ? 'bg-[#1E293B] text-[#00F0FF] border border-[#00F0FF]'
-                          : 'bg-[#080C14] text-[#94A3B8]/50 border border-[#818CF8]/20'
-                      }`}
-                    >
-                      {step > s.num ? '✓' : s.num}
+          /* UNIFIED SPLIT-CARD REGISTRATION STUDIO (1 VIEWPORT, HIGH CRAFT) */
+          <div className="glass-card rounded-[32px] border border-white/15 overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-2xl">
+            {/* LEFT VIBRANT BRAND & PROGRESS SIDEBAR (5 COLS) */}
+            <div
+              style={{ background: 'linear-gradient(155deg, #4F46E5 0%, #0284C7 55%, #0F172A 100%)' }}
+              className="preserve-white lg:col-span-5 p-6 sm:p-8 text-white flex flex-col justify-between gap-6 relative overflow-hidden"
+            >
+              <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+
+              <div className="relative z-10 space-y-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/25 border border-white/25 text-[10px] font-mono font-bold uppercase tracking-wider">
+                    <div className="w-4 h-4 rounded-sm overflow-hidden flex items-center justify-center">
+                      <HiveLogoMark onDark className="w-full h-full object-contain" alt="HIVE" />
                     </div>
-                    <span className="text-[11px] font-mono text-[#94A3B8] hidden sm:block">
-                      {s.label}
-                    </span>
+                    <span>HIVE 2K27 · REGISTRATION</span>
                   </div>
-                ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('embedded')}
+                    className="text-[11px] font-mono text-white/80 hover:text-white underline cursor-pointer"
+                  >
+                    Google Form ↗
+                  </button>
+                </div>
+
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-black font-display leading-tight">
+                    Register Your 4–6 Member Squad.
+                  </h1>
+                  <p className="text-xs text-white/80 mt-1.5 leading-relaxed">
+                    48 hours of animal health, AI, and engineering at GADVASU, Ludhiana. Get your verifiable PNG pass on submit.
+                  </p>
+                </div>
+
+                {/* Vertical Stepper */}
+                <div className="space-y-2.5 pt-2">
+                  {STEPS.map((s) => {
+                    const active = step === s.num;
+                    const done = step > s.num;
+                    return (
+                      <button
+                        key={s.num}
+                        type="button"
+                        onClick={() => {
+                          if (done) setStep(s.num);
+                        }}
+                        className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3 ${
+                          active
+                            ? 'bg-white text-[#080C14] border-white shadow-lg'
+                            : done
+                            ? 'bg-black/25 text-white border-white/30 cursor-pointer hover:bg-black/35'
+                            : 'bg-black/15 text-white/65 border-white/10 cursor-default'
+                        }`}
+                      >
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-black shrink-0 ${
+                            active
+                              ? 'bg-[#0284C7] text-white'
+                              : done
+                              ? 'bg-emerald-400 text-[#080C14]'
+                              : 'bg-white/15 text-white/80'
+                          }`}
+                        >
+                          {done ? <Check className="w-3.5 h-3.5" /> : s.num}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-display font-black leading-tight">{s.title}</div>
+                          <div className={`text-[10px] font-mono ${active ? 'text-[#475569]' : 'text-white/70'}`}>
+                            {s.sub}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Progress Bar */}
-              <div className="w-full bg-[#080C14] h-1.5 rounded-full overflow-hidden">
-                <div 
-                  className="bg-gradient-to-r from-[#1E293B] to-[#00F0FF] h-full transition-all duration-300"
-                  style={{ width: `${(step / 4) * 100}%` }}
-                ></div>
-              </div>
-
-              {/* Direct Sync Notice */}
-              <div className="mt-4 p-3 rounded-xl bg-[#080C14]/80 border border-emerald-500/30 flex items-center gap-2.5 text-xs font-mono text-emerald-400">
-                <Database className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
-                <span>
-                  <strong className="text-white">Direct Google Form Integration:</strong> Details submitted here automatically save directly into the official Google Form & Sheets database.
-                </span>
+              {/* Event Quick Facts Footer */}
+              <div className="relative z-10 pt-4 border-t border-white/20 space-y-2 text-[11px] font-mono text-white/85">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-cyan-200" /> 48h Sprint
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-200" /> Dates TBA
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-cyan-200" /> GADVASU
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-emerald-200 text-[10px] pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <Database className="w-3.5 h-3.5 shrink-0" />
+                    <span>Auto-syncs to Google Sheets &amp; HIVE Database</span>
+                  </div>
+                  <div className="w-6 h-6 rounded-lg bg-black/25 border border-white/20 p-1 shrink-0" title="PashuVaani Tech Pvt. Ltd.">
+                    <PashuVaaniIcon className="w-full h-full object-contain" alt="PashuVaani" />
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* STEP 1: TEAM DETAILS */}
-            {step === 1 && (
-              <div className="space-y-5 animate-in fade-in duration-200">
-                <div className="border-b border-[#818CF8]/15 pb-3">
-                  <h3 className="text-xl font-bold text-[#FFFFFF] font-display">
-                    Step 1: Team & Leader Details
-                  </h3>
-                  <p className="text-xs text-[#818CF8]">
-                    Provide your primary contact and team leadership specifications.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Email Address */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Email Address <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="e.g. team.alpha@gmail.com"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}
-                  </div>
-
-                  {/* Team Name */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Team Name <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="teamName"
-                      value={formData.teamName}
-                      onChange={handleChange}
-                      placeholder="e.g. VetSynapse Innovators"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.teamName && <p className="text-red-400 text-xs mt-1">{errors.teamName}</p>}
-                  </div>
-
-                  {/* Team Lead Name */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Team Lead Name <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="teamLeadName"
-                      value={formData.teamLeadName}
-                      onChange={handleChange}
-                      placeholder="Full Name"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.teamLeadName && <p className="text-red-400 text-xs mt-1">{errors.teamLeadName}</p>}
-                  </div>
-
-                  {/* Team Lead Mobile Number */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Team Lead Mobile Number <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      name="teamLeadPhone"
-                      value={formData.teamLeadPhone}
-                      onChange={handleChange}
-                      placeholder="10-digit Indian mobile number"
-                      maxLength={10}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.teamLeadPhone && <p className="text-red-400 text-xs mt-1">{errors.teamLeadPhone}</p>}
-                  </div>
-
-                  {/* Team Lead Email Id */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Team Lead Email ID <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      name="teamLeadEmail"
-                      value={formData.teamLeadEmail}
-                      onChange={handleChange}
-                      placeholder="lead@university.edu"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.teamLeadEmail && <p className="text-red-400 text-xs mt-1">{errors.teamLeadEmail}</p>}
-                  </div>
-
-                  {/* Total Number of Team Members */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-2">
-                      Total Number of Team Members (including team leader) <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {['4', '5', '6'].map((size) => (
-                        <button
-                          key={size}
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, teamSize: size }))}
-                          className={`py-3 rounded-xl border text-center transition-all ${
-                            formData.teamSize === size
-                              ? 'bg-[#00F0FF] text-[#080C14] font-bold border-[#00F0FF] shadow-[0_0_15px_rgba(0,198,255,0.4)]'
-                              : 'bg-[#080C14] text-[#94A3B8] border-[#818CF8]/30 hover:border-[#00F0FF]'
-                          }`}
-                        >
-                          <div className="text-lg font-black font-display">{size}</div>
-                          <div className="text-[10px] font-mono uppercase tracking-wider">Members</div>
-                        </button>
-                      ))}
-                    </div>
-                    {errors.teamSize && <p className="text-red-400 text-xs mt-1">{errors.teamSize}</p>}
-                  </div>
-                </div>
-
-                <div className="pt-4 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs"
+            {/* RIGHT CLEAN FOCUSED STEP STAGE (7 COLS) */}
+            <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-between min-h-[520px]">
+              <AnimatePresence mode="wait">
+                {/* STEP 1 */}
+                {step === 1 && (
+                  <motion.div
+                    key="step-1"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5 flex-1 flex flex-col justify-between"
                   >
-                    <span>Proceed to College Details</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#00F0FF] uppercase">
+                          Step 01 of 04
+                        </span>
+                        <h2 className="text-2xl font-black text-white font-display">
+                          Team &amp; Leader Details
+                        </h2>
+                      </div>
 
-            {/* STEP 2: COLLEGE DETAILS */}
-            {step === 2 && (
-              <div className="space-y-5 animate-in fade-in duration-200">
-                <div className="border-b border-[#818CF8]/15 pb-3">
-                  <h3 className="text-xl font-bold text-[#FFFFFF] font-display">
-                    Step 2: College & Academic Details
-                  </h3>
-                  <p className="text-xs text-[#818CF8]">
-                    Tell us where your team is studying and your institutional background.
-                  </p>
-                </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Team Name <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="teamName"
+                            value={formData.teamName}
+                            onChange={handleChange}
+                            placeholder="e.g. VetSynapse"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamName && <p className="text-rose-400 text-[11px] mt-1">{errors.teamName}</p>}
+                        </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* College Name */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      College / University Name <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="collegeName"
-                      value={formData.collegeName}
-                      onChange={handleChange}
-                      placeholder="e.g. Guru Angad Dev Veterinary and Animal Sciences University (GADVASU)"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.collegeName && <p className="text-red-400 text-xs mt-1">{errors.collegeName}</p>}
-                  </div>
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Primary Email <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleChange}
+                            placeholder="team@gmail.com"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.email && <p className="text-rose-400 text-[11px] mt-1">{errors.email}</p>}
+                        </div>
 
-                  {/* City and State */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      City and State <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="cityState"
-                      value={formData.cityState}
-                      onChange={handleChange}
-                      placeholder="e.g. Ludhiana, Punjab"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.cityState && <p className="text-red-400 text-xs mt-1">{errors.cityState}</p>}
-                  </div>
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Team Lead Name <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="teamLeadName"
+                            value={formData.teamLeadName}
+                            onChange={handleChange}
+                            placeholder="Full Name"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadName && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadName}</p>}
+                        </div>
 
-                  {/* Alternate Contact Number */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Alternate Contact Number <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      name="alternatePhone"
-                      value={formData.alternatePhone}
-                      onChange={handleChange}
-                      placeholder="10-digit Indian mobile number"
-                      maxLength={10}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#00F0FF] transition-all"
-                    />
-                    {errors.alternatePhone && <p className="text-red-400 text-xs mt-1">{errors.alternatePhone}</p>}
-                  </div>
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Lead Email <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="email"
+                            name="teamLeadEmail"
+                            value={formData.teamLeadEmail}
+                            onChange={handleChange}
+                            placeholder="lead@university.edu"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadEmail && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadEmail}</p>}
+                        </div>
 
-                  {/* College Type */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      College / University Type <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <select
-                      name="collegeType"
-                      value={formData.collegeType}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
-                    >
-                      <option value="Government">Government</option>
-                      <option value="Private">Private</option>
-                      <option value="Deemed University">Deemed University</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Lead Mobile (10-digit) <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="tel"
+                            name="teamLeadPhone"
+                            value={formData.teamLeadPhone}
+                            onChange={handleChange}
+                            maxLength={10}
+                            placeholder="98XXXXXXXX"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadPhone && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadPhone}</p>}
+                        </div>
 
-                  {/* Department / Stream */}
-                  <div>
-                    <label className="block text-xs font-mono font-semibold text-[#FFFFFF] mb-1">
-                      Department / Stream <span className="text-[#00F0FF]">*</span>
-                    </label>
-                    <select
-                      name="departmentStream"
-                      value={formData.departmentStream}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#080C14] border border-[#818CF8]/30 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
-                    >
-                      <option value="Veterinary Science">Veterinary Science</option>
-                      <option value="Engineering">Engineering</option>
-                      <option value="Computer Science / IT">Computer Science / IT</option>
-                      <option value="Biotechnology">Biotechnology</option>
-                      <option value="Life Sciences">Life Sciences</option>
-                    </select>
-                  </div>
-                </div>
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Mission Track
+                          </label>
+                          <select
+                            name="challengeTrack"
+                            value={formData.challengeTrack}
+                            onChange={handleChange}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          >
+                            <option value="OPEN">Open / Decide Later</option>
+                            <option value="OPEN-PROPOSAL">Open Proposal</option>
+                            {PROBLEM_STATEMENTS.map((ps) => (
+                              <option key={ps.code} value={ps.code}>
+                                {ps.code} — {ps.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                <div className="pt-4 flex justify-between">
-                  <button
-                    type="button"
-                    onClick={handleBack}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-mono text-[#94A3B8] border border-[#818CF8]/30 hover:bg-[#080C14]"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs"
-                  >
-                    <span>Proceed to Team Roster</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: TEAM ROSTER */}
-            {step === 3 && (
-              <div className="space-y-6 animate-in fade-in duration-200">
-                <div className="border-b border-[#818CF8]/15 pb-3">
-                  <h3 className="text-xl font-bold text-[#FFFFFF] font-display">
-                    Step 3: Team Members' Details
-                  </h3>
-                  <p className="text-xs text-[#818CF8]">
-                    Enter details for each team member (Total Team Size: {formData.teamSize} members including lead).
-                  </p>
-                </div>
-
-                {/* Team Member 2 */}
-                <div className="p-4 rounded-2xl bg-[#080C14]/70 border border-[#818CF8]/20 space-y-3">
-                  <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase">
-                    Team Member 2
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <input
-                        type="text"
-                        name="member2Name"
-                        value={formData.member2Name}
-                        onChange={handleChange}
-                        placeholder="Full Name *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member2Name && <p className="text-red-400 text-[10px] mt-1">{errors.member2Name}</p>}
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1.5">
+                            Total Squad Members <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            {['4', '5', '6'].map((size) => (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() => setFormData((prev) => ({ ...prev, teamSize: size }))}
+                                className={`py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                                  formData.teamSize === size
+                                    ? 'bg-[#00F0FF] text-[#080C14] font-black border-[#00F0FF]'
+                                    : 'bg-[#080C14] text-[#94A3B8] border-white/15 hover:border-[#00F0FF]/50'
+                                }`}
+                              >
+                                <span className="text-base font-black font-display">{size}</span>{' '}
+                                <span className="text-[10px] font-mono uppercase">Members</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member2Course"
-                        value={formData.member2Course}
-                        onChange={handleChange}
-                        placeholder="Course / Dept (e.g. BVSc / B.Tech) *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member2Course && <p className="text-red-400 text-[10px] mt-1">{errors.member2Course}</p>}
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member2Year"
-                        value={formData.member2Year}
-                        onChange={handleChange}
-                        placeholder="Year of Study (e.g. 3rd Year) *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member2Year && <p className="text-red-400 text-[10px] mt-1">{errors.member2Year}</p>}
-                    </div>
-                  </div>
-                </div>
 
-                {/* Team Member 3 */}
-                <div className="p-4 rounded-2xl bg-[#080C14]/70 border border-[#818CF8]/20 space-y-3">
-                  <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase">
-                    Team Member 3
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <input
-                        type="text"
-                        name="member3Name"
-                        value={formData.member3Name}
-                        onChange={handleChange}
-                        placeholder="Full Name *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member3Name && <p className="text-red-400 text-[10px] mt-1">{errors.member3Name}</p>}
+                    <div className="pt-4 border-t border-white/10 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer"
+                      >
+                        <span>Continue to Campus</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
                     </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member3Course"
-                        value={formData.member3Course}
-                        onChange={handleChange}
-                        placeholder="Course / Dept *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member3Course && <p className="text-red-400 text-[10px] mt-1">{errors.member3Course}</p>}
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member3Year"
-                        value={formData.member3Year}
-                        onChange={handleChange}
-                        placeholder="Year of Study *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member3Year && <p className="text-red-400 text-[10px] mt-1">{errors.member3Year}</p>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Team Member 4 */}
-                <div className="p-4 rounded-2xl bg-[#080C14]/70 border border-[#818CF8]/20 space-y-3">
-                  <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase">
-                    Team Member 4
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <input
-                        type="text"
-                        name="member4Name"
-                        value={formData.member4Name}
-                        onChange={handleChange}
-                        placeholder="Full Name *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member4Name && <p className="text-red-400 text-[10px] mt-1">{errors.member4Name}</p>}
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member4Course"
-                        value={formData.member4Course}
-                        onChange={handleChange}
-                        placeholder="Course / Dept *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member4Course && <p className="text-red-400 text-[10px] mt-1">{errors.member4Course}</p>}
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        name="member4Year"
-                        value={formData.member4Year}
-                        onChange={handleChange}
-                        placeholder="Year of Study *"
-                        className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                      />
-                      {errors.member4Year && <p className="text-red-400 text-[10px] mt-1">{errors.member4Year}</p>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Additional Members for 5 or 6 */}
-                {(formData.teamSize === '5' || formData.teamSize === '6') && (
-                  <div className="p-4 rounded-2xl bg-[#080C14]/70 border border-[#818CF8]/20 space-y-2">
-                    <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase">
-                      Additional Team Members (Member {formData.teamSize === '5' ? '5' : '5 & 6'})
-                    </div>
-                    <textarea
-                      name="additionalMembers"
-                      value={formData.additionalMembers}
-                      onChange={handleChange}
-                      rows={2}
-                      placeholder="Please enter Member 5 (and 6) Name, Course/Dept, and Year of Study"
-                      className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                    />
-                    {errors.additionalMembers && <p className="text-red-400 text-[10px] mt-1">{errors.additionalMembers}</p>}
-                  </div>
+                  </motion.div>
                 )}
 
-                <div className="pt-4 flex justify-between">
-                  <button
-                    type="button"
-                    onClick={handleBack}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-mono text-[#94A3B8] border border-[#818CF8]/30 hover:bg-[#080C14]"
+                {/* STEP 2 */}
+                {step === 2 && (
+                  <motion.div
+                    key="step-2"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5 flex-1 flex flex-col justify-between"
                   >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs"
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#00F0FF] uppercase">
+                          Step 02 of 04
+                        </span>
+                        <h2 className="text-2xl font-black text-white font-display">
+                          Campus &amp; Academic Details
+                        </h2>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            College / University <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="collegeName"
+                            value={formData.collegeName}
+                            onChange={handleChange}
+                            placeholder="e.g. GADVASU, Ludhiana"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.collegeName && <p className="text-rose-400 text-[11px] mt-1">{errors.collegeName}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            City &amp; State <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="cityState"
+                            value={formData.cityState}
+                            onChange={handleChange}
+                            placeholder="Ludhiana, Punjab"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.cityState && <p className="text-rose-400 text-[11px] mt-1">{errors.cityState}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Alternate Mobile <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="tel"
+                            name="alternatePhone"
+                            value={formData.alternatePhone}
+                            onChange={handleChange}
+                            maxLength={10}
+                            placeholder="98XXXXXXXX"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.alternatePhone && <p className="text-rose-400 text-[11px] mt-1">{errors.alternatePhone}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Institution Type
+                          </label>
+                          <select
+                            name="collegeType"
+                            value={formData.collegeType}
+                            onChange={handleChange}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          >
+                            <option value="Government">Government</option>
+                            <option value="Private">Private</option>
+                            <option value="Deemed University">Deemed University</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Primary Stream
+                          </label>
+                          <select
+                            name="departmentStream"
+                            value={formData.departmentStream}
+                            onChange={handleChange}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          >
+                            <option value="Veterinary Science">Veterinary Science</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Computer Science / IT">Computer Science / IT</option>
+                            <option value="Biotechnology">Biotechnology</option>
+                            <option value="Life Sciences">Life Sciences</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/10 flex justify-between">
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-mono text-[#94A3B8] border border-white/15 hover:border-white/35 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer"
+                      >
+                        <span>Continue to Roster</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* STEP 3 */}
+                {step === 3 && (
+                  <motion.div
+                    key="step-3"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5 flex-1 flex flex-col justify-between"
                   >
-                    <span>Proceed to Review & Submit</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#00F0FF] uppercase">
+                          Step 03 of 04
+                        </span>
+                        <h2 className="text-2xl font-black text-white font-display">
+                          Squad Roster (Members 2–{formData.teamSize})
+                        </h2>
+                      </div>
 
-            {/* STEP 4: REVIEW & DECLARATION */}
-            {step === 4 && (
-              <form onSubmit={handleFinalSubmit} className="space-y-6 animate-in fade-in duration-200">
-                <div className="border-b border-[#818CF8]/15 pb-3">
-                  <h3 className="text-xl font-bold text-[#FFFFFF] font-display">
-                    Step 4: Confirmation & Declaration
-                  </h3>
-                  <p className="text-xs text-[#818CF8]">
-                    Review your application summary and accept participation terms.
-                  </p>
-                </div>
+                      <div className="space-y-3">
+                        {ROSTER_SLOTS.map(({ key, label }) => (
+                          <div key={key} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                            <div className="sm:col-span-2 pt-2 text-[11px] font-mono font-bold text-[#00F0FF]">
+                              {label}
+                            </div>
+                            <div className="sm:col-span-4">
+                              <input
+                                type="text"
+                                name={`member${key}Name`}
+                                value={formData[`member${key}Name`]}
+                                onChange={handleChange}
+                                placeholder="Full Name *"
+                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                              />
+                              {errors[`member${key}Name`] && (
+                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Name`]}</p>
+                              )}
+                            </div>
+                            <div className="sm:col-span-4">
+                              <input
+                                type="text"
+                                name={`member${key}Course`}
+                                value={formData[`member${key}Course`]}
+                                onChange={handleChange}
+                                placeholder="Course (BVSc / B.Tech) *"
+                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                              />
+                              {errors[`member${key}Course`] && (
+                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Course`]}</p>
+                              )}
+                            </div>
+                            <div className="sm:col-span-2">
+                              <input
+                                type="text"
+                                name={`member${key}Year`}
+                                value={formData[`member${key}Year`]}
+                                onChange={handleChange}
+                                placeholder="Year *"
+                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                              />
+                              {errors[`member${key}Year`] && (
+                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Year`]}</p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
 
-                {/* Summary Card */}
-                <div className="p-4 rounded-2xl bg-[#080C14] border border-[#818CF8]/20 space-y-3 text-xs">
-                  <div className="font-mono font-bold text-[#00F0FF] uppercase">
-                    REGISTRATION SUMMARY
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[#94A3B8]">
-                    <div>
-                      <span className="text-[#818CF8] block text-[10px] font-mono">Team Name</span>
-                      <strong className="text-white">{formData.teamName}</strong>
+                        {(formData.teamSize === '5' || formData.teamSize === '6') && (
+                          <div className="pt-1">
+                            <textarea
+                              name="additionalMembers"
+                              value={formData.additionalMembers}
+                              onChange={handleChange}
+                              rows={2}
+                              placeholder={`Member ${formData.teamSize === '5' ? '5' : '5 & 6'} (Name, Course, Year) *`}
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                            />
+                            {errors.additionalMembers && (
+                              <p className="text-rose-400 text-[10px] mt-0.5">{errors.additionalMembers}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[#818CF8] block text-[10px] font-mono">Team Leader</span>
-                      <strong className="text-white">{formData.teamLeadName}</strong>
+
+                    <div className="pt-4 border-t border-white/10 flex justify-between">
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-mono text-[#94A3B8] border border-white/15 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer"
+                      >
+                        <span>Review &amp; Submit</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
                     </div>
-                    <div>
-                      <span className="text-[#818CF8] block text-[10px] font-mono">Team Size</span>
-                      <strong className="text-white">{formData.teamSize} Members</strong>
-                    </div>
-                    <div>
-                      <span className="text-[#818CF8] block text-[10px] font-mono">Contact Phone</span>
-                      <strong className="text-white">{formData.teamLeadPhone}</strong>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <span className="text-[#818CF8] block text-[10px] font-mono">College / University</span>
-                      <strong className="text-white">{formData.collegeName} ({formData.cityState})</strong>
-                    </div>
-                  </div>
-                </div>
+                  </motion.div>
+                )}
 
-                {/* Confirmations matching Google Form */}
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-[#080C14]/70 border border-[#818CF8]/15">
-                    <input
-                      type="checkbox"
-                      id="detailsCorrect"
-                      checked={formData.detailsCorrect === 'Yes'}
-                      onChange={(e) => setFormData(prev => ({ ...prev, detailsCorrect: e.target.checked ? 'Yes' : 'No' }))}
-                      className="mt-1 w-4 h-4 accent-[#00F0FF]"
-                    />
-                    <label htmlFor="detailsCorrect" className="text-xs text-[#FFFFFF]">
-                      <strong>Are all details correct?</strong> I confirm that the information provided above is accurate.
-                    </label>
-                  </div>
-
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-[#080C14]/70 border border-[#818CF8]/15">
-                    <input
-                      type="checkbox"
-                      id="agreeParticipate"
-                      checked={formData.agreeParticipate === 'Yes'}
-                      onChange={(e) => setFormData(prev => ({ ...prev, agreeParticipate: e.target.checked ? 'Yes' : 'No' }))}
-                      className="mt-1 w-4 h-4 accent-[#00F0FF]"
-                    />
-                    <label htmlFor="agreeParticipate" className="text-xs text-[#FFFFFF]">
-                      <strong>Team Agreement:</strong> All team members agree to participate in HIVE 2K27 at GADVASU, Ludhiana.
-                    </label>
-                  </div>
-
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-[#080C14]/70 border border-[#818CF8]/15">
-                    <input
-                      type="checkbox"
-                      id="declaration"
-                      checked={formData.declarationAccepted}
-                      onChange={(e) => setFormData(prev => ({ ...prev, declarationAccepted: e.target.checked }))}
-                      className="mt-1 w-4 h-4 accent-[#00F0FF]"
-                    />
-                    <label htmlFor="declaration" className="text-xs text-[#FFFFFF]">
-                      <strong>Declaration:</strong> I confirm that the information provided is accurate and that I agree to the event's registration and participation guidelines.
-                    </label>
-                  </div>
-                  {errors.declaration && <p className="text-red-400 text-xs">{errors.declaration}</p>}
-                </div>
-
-                {/* Auto-Sync Confirmation Banner */}
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-start gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-white block font-mono">AUTOMATIC GOOGLE DATABASE SYNC</strong>
-                    <span>Your details will be directly saved into the official Google Form & Sheets database. No manual form filling is required.</span>
-                  </div>
-                </div>
-
-                <div className="pt-4 flex justify-between items-center">
-                  <button
-                    type="button"
-                    onClick={handleBack}
-                    disabled={isSubmitting}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-mono text-[#94A3B8] border border-[#818CF8]/30 hover:bg-[#080C14] disabled:opacity-50"
+                {/* STEP 4 */}
+                {step === 4 && (
+                  <motion.form
+                    key="step-4"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    onSubmit={handleFinalSubmit}
+                    className="space-y-5 flex-1 flex flex-col justify-between"
                   >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#00F0FF] uppercase">
+                          Step 04 of 04
+                        </span>
+                        <h2 className="text-2xl font-black text-white font-display">
+                          Confirm &amp; Mint Your Pass
+                        </h2>
+                      </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs sm:text-sm cursor-pointer disabled:opacity-75 disabled:cursor-wait"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-[#080C14]" />
-                        <span>Transmitting to Google Form...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 text-[#080C14]" />
-                        <span>Submit Registration</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
+                      <div className="p-4 rounded-2xl bg-[#080C14]/75 border border-white/10 grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <span className="text-[10px] font-mono text-[#818CF8] block uppercase">Squad</span>
+                          <strong className="text-white">{formData.teamName}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-mono text-[#818CF8] block uppercase">Leader</span>
+                          <strong className="text-white">{formData.teamLeadName}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-mono text-[#818CF8] block uppercase">Campus</span>
+                          <strong className="text-white">{formData.collegeName}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-mono text-[#818CF8] block uppercase">Track · Size</span>
+                          <strong className="text-[#00F0FF]">
+                            {formData.challengeTrack} · {formData.teamSize} Members
+                          </strong>
+                        </div>
+                      </div>
 
+                      <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#080C14]/65 border border-white/10 cursor-pointer text-xs text-[#CBD5E1]">
+                        <input
+                          type="checkbox"
+                          checked={formData.declarationAccepted}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              declarationAccepted: e.target.checked,
+                              detailsCorrect: e.target.checked ? 'Yes' : 'No',
+                              agreeParticipate: e.target.checked ? 'Yes' : 'No',
+                            }))
+                          }
+                          className="mt-0.5 w-4 h-4 accent-[#00F0FF] shrink-0"
+                        />
+                        <span>
+                          I confirm all details are accurate and all team members agree to HIVE 2K27 participation and animal-welfare guidelines at GADVASU.
+                        </span>
+                      </label>
+                      {errors.declaration && <p className="text-rose-400 text-xs">{errors.declaration}</p>}
+                    </div>
+
+                    <div className="pt-4 border-t border-white/10 flex justify-between items-center">
+                      <button
+                        type="button"
+                        onClick={handleBack}
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-mono text-[#94A3B8] border border-white/15 cursor-pointer disabled:opacity-50"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        <span>Back</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-2 px-7 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer disabled:opacity-75"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Submitting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4" />
+                            <span>Submit &amp; Get Pass</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         )}
-
-        {/* 3D Holographic Cyber Pass Minting Generator */}
-        <div className="mt-16">
-          <CyberPassGenerator />
-        </div>
-
       </div>
     </div>
   );

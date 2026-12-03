@@ -1,88 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { HiveLogoMark } from '../BrandMarks';
 
 interface KineticTypographyLoaderProps {
   onComplete?: () => void;
   onSkip?: () => void;
   showSkip?: boolean;
-  audioRef?: React.RefObject<HTMLAudioElement | null>;
+  onStartAudio?: () => Promise<boolean>;
 }
 
 export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = ({
   onComplete,
   onSkip,
   showSkip = true,
-  audioRef,
+  onStartAudio,
 }) => {
   const [progress, setProgress] = useState(0);
   const [currentLabel, setCurrentLabel] = useState('INITIALIZING PROTOCOL');
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isBlocked, setIsBlocked] = useState(false);
   const loaderTextRef = useRef<HTMLHeadingElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // ── Directly start background soundtrack on mount with browser unlock fallback ───────────────────
-  useEffect(() => {
-    const audio = audioRef?.current;
-    if (!audio) return;
-
-    // Track play / pause state
-    const onPlay = () => {
-      setIsPlaying(true);
-      setIsBlocked(false);
-    };
-    const onPause = () => {
-      setIsPlaying(false);
-    };
-
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
-
-    // Initial state check
-    if (!audio.paused) {
-      setIsPlaying(true);
-      setIsBlocked(false);
-    } else {
-      const p = audio.play();
-      if (p !== undefined) {
-        p.then(() => {
-          setIsPlaying(true);
-          setIsBlocked(false);
-        }).catch(() => {
-          setIsBlocked(true);
-        });
-      }
-    }
-
-    // Unlock on any first interaction if blocked by browser autoplay policy
-    const events = ['click', 'pointerdown', 'touchstart', 'keydown'];
-    const unlock = () => {
-      if (audio.paused) {
-        audio.play().then(() => {
-          setIsPlaying(true);
-          setIsBlocked(false);
-        }).catch(() => {});
-      }
-    };
-
-    events.forEach((ev) => window.addEventListener(ev, unlock, { once: true, passive: true }));
-
-    return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      events.forEach((ev) => window.removeEventListener(ev, unlock));
-    };
-  }, [audioRef]);
-
-  // If user clicks anywhere on the loader screen, ensure audio continues playing
-  const handleContainerClick = () => {
-    const audio = audioRef?.current;
-    if (audio && audio.paused) {
-      audio.play().then(() => {
-        setIsPlaying(true);
-        setIsBlocked(false);
-      }).catch(() => {});
-    }
+  const handleContainerInteraction = () => {
+    onStartAudio?.();
   };
 
   // ── Particle background canvas ─────────────────────────────────────────────
@@ -112,7 +50,7 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
 
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      pts.forEach(p => {
+      pts.forEach((p) => {
         p.x += p.vx;
         p.y += p.vy;
         if (p.x < 0) p.x = canvas.width;
@@ -147,7 +85,7 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
     };
   }, []);
 
-  // ── Kinetic typography word animation (runs immediately) ───────────────────
+  // ── Kinetic typography word animation (always plays immediately from frame 1) ──
   useEffect(() => {
     const loaderText = loaderTextRef.current;
     if (!loaderText) return;
@@ -174,9 +112,9 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
         const span = document.createElement('span');
         span.className = 'char';
         span.textContent = char;
-        const fromX = (Math.random() - 0.5) * 800;
-        const fromY = (Math.random() - 0.5) * 800;
-        const fromZ = (Math.random() - 0.5) * 800;
+        const fromX = (Math.random() - 0.5) * 600;
+        const fromY = (Math.random() - 0.5) * 600;
+        const fromZ = (Math.random() - 0.5) * 600;
         const fromRotX = (Math.random() - 0.5) * 360;
         const fromRotY = (Math.random() - 0.5) * 360;
         span.style.setProperty(
@@ -193,9 +131,9 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
       animationTimeout = setTimeout(() => {
         setProgress(Math.round(((currentWordIndex + 0.85) / words.length) * 100));
         chars.forEach((span, index) => {
-          const toX = (Math.random() - 0.5) * 800;
-          const toY = (Math.random() - 0.5) * 800;
-          const toZ = (Math.random() - 0.5) * 800;
+          const toX = (Math.random() - 0.5) * 600;
+          const toY = (Math.random() - 0.5) * 600;
+          const toZ = (Math.random() - 0.5) * 600;
           span.style.setProperty(
             '--transform-to',
             `translate3d(${toX}px,${toY}px,${toZ}px) rotateX(${(Math.random() - 0.5) * 360}deg) rotateY(${(Math.random() - 0.5) * 360}deg)`
@@ -225,28 +163,24 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
   }, [onComplete]);
 
   const handleSkip = () => {
-    // If user clicks skip, ensure audio is playing as well
-    const audio = audioRef?.current;
-    if (audio && audio.paused) {
-      audio.play().catch(() => {});
-    }
+    onStartAudio?.();
     if (onSkip) onSkip();
     else if (onComplete) onComplete();
   };
 
   return (
     <div
-      onClick={handleContainerClick}
-      className="loader-container relative flex flex-col items-center justify-center min-h-screen w-full bg-[#080C14] overflow-hidden select-none cursor-pointer"
+      onClick={handleContainerInteraction}
+      className="preserve-white loader-container relative flex flex-col items-center justify-center min-h-screen w-full bg-[#080C14] overflow-hidden select-none px-4"
     >
       {/* Particle canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" style={{ opacity: 0.6 }} />
 
       {/* Atmospheric glows */}
-      <div className="absolute w-[600px] h-[600px] bg-[#00F0FF]/8 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute w-[340px] sm:w-[600px] h-[340px] sm:h-[600px] bg-[#00F0FF]/8 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
         <svg
-          className="w-[520px] h-[520px] animate-spin"
+          className="w-[300px] sm:w-[520px] h-[300px] sm:h-[520px] animate-spin"
           style={{ animationDuration: '60s' }}
           viewBox="0 0 100 100"
           fill="none"
@@ -262,78 +196,39 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
         </svg>
       </div>
 
-      {/* Top bar: Brand */}
-      <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20 pointer-events-auto">
+      {/* Top bar: Brand Only (Audio button intentionally hidden during intro) */}
+      <div className="absolute top-6 left-5 right-5 flex items-center justify-start z-20 pointer-events-none">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg border-2 border-[#00F0FF] bg-white p-1 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.5)] flex-shrink-0">
-            <img src="/images/hive-monogram.png" alt="HIVE" className="w-full h-full object-contain" />
+          <div className="w-8 h-8 rounded-lg border border-[#00F0FF]/45 bg-[#080C14]/85 p-1 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.35)] flex-shrink-0">
+            <HiveLogoMark onDark alt="HIVE" className="w-full h-full object-contain" />
           </div>
           <span className="font-display font-extrabold text-sm tracking-widest text-[#FFFFFF]">
             HIVE <span className="text-[#00F0FF]">2K27</span>
           </span>
         </div>
-
-        {/* Audio Toggle / Status in Intro */}
-        <div className="flex items-center gap-2">
-          {isPlaying ? (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                audioRef?.current?.pause();
-              }}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F172A]/90 border border-[#00F0FF]/50 text-xs font-mono text-[#00F0FF] shadow-[0_0_15px_rgba(0,240,255,0.3)] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all cursor-pointer"
-              title="Click to turn sound off"
-            >
-              <div className="flex items-end gap-[2px] h-3 w-3">
-                <span className="w-0.5 bg-current rounded-full h-3 animate-pulse" />
-                <span className="w-0.5 bg-current rounded-full h-1.5 animate-bounce" />
-                <span className="w-0.5 bg-current rounded-full h-2.5 animate-pulse" />
-              </div>
-              <span className="font-bold tracking-wider">SOUND ON</span>
-            </button>
-          ) : (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                const audio = audioRef?.current;
-                if (audio) {
-                  audio.play().then(() => {
-                    setIsPlaying(true);
-                    setIsBlocked(false);
-                  }).catch(() => {});
-                }
-              }}
-              className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00F0FF] text-[#080C14] text-xs font-mono font-bold tracking-wider uppercase shadow-[0_0_20px_rgba(0,240,255,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer animate-pulse"
-              title="Click to play audio"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>PLAY AUDIO</span>
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Status badge */}
-      <div className="relative z-10 mb-8 flex items-center gap-2 px-5 py-2 rounded-full bg-[#0F172A]/95 border border-[#00F0FF]/40 text-xs font-mono font-bold text-[#00F0FF] tracking-widest uppercase shadow-[0_0_20px_rgba(0,198,255,0.2)]">
-        <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping" />
-        <span>{currentLabel}</span>
+      <div className="relative z-10 mb-6 sm:mb-8 flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-[#0F172A]/95 border border-[#00F0FF]/40 text-[11px] sm:text-xs font-mono font-bold text-[#00F0FF] tracking-widest uppercase shadow-[0_0_20px_rgba(0,198,255,0.2)] max-w-full text-center">
+        <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping shrink-0" />
+        <span className="truncate">{currentLabel}</span>
       </div>
 
       {/* Kinetic text container */}
-      <div className="relative z-10 flex items-center justify-center min-h-[170px] px-4">
+      <div className="relative z-10 flex items-center justify-center min-h-[120px] sm:min-h-[170px] w-full max-w-full px-2">
         <h1
           ref={loaderTextRef}
-          className="text-6xl sm:text-8xl lg:text-[9rem] font-black text-[#FFFFFF] font-display whitespace-nowrap tracking-tight"
+          className="text-[2.6rem] sm:text-7xl lg:text-[8.5rem] font-black text-[#FFFFFF] font-display whitespace-nowrap tracking-tight"
           style={{ textShadow: '0 0 50px rgba(0,198,255,0.45)' }}
         />
       </div>
 
-      <p className="relative z-10 text-xs sm:text-sm font-mono text-[#818CF8] tracking-[0.3em] uppercase mt-6 font-semibold">
+      <p className="relative z-10 text-[11px] sm:text-sm font-mono text-[#818CF8] tracking-[0.2em] sm:tracking-[0.3em] uppercase mt-4 sm:mt-6 font-semibold text-center">
         Health · Innovation · Veterinary · Engineering
       </p>
 
       {/* Progress bar */}
-      <div className="relative z-10 mt-10 w-72 sm:w-96">
+      <div className="relative z-10 mt-8 sm:mt-10 w-full max-w-[18rem] sm:max-w-[24rem]">
         <div className="flex justify-between items-center mb-2 text-[10px] font-mono text-[#818CF8]/70">
           <span>HIVE INITIALIZATION</span>
           <span>{progress}%</span>
@@ -348,31 +243,13 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
 
       {/* Skip button */}
       {showSkip && (
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto">
-          {isBlocked && !isPlaying && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                const audio = audioRef?.current;
-                if (audio) {
-                  audio.play().then(() => {
-                    setIsPlaying(true);
-                    setIsBlocked(false);
-                  }).catch(() => {});
-                }
-              }}
-              className="mb-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00F0FF] text-[#080C14] text-xs font-mono font-black uppercase tracking-wider shadow-[0_0_25px_rgba(0,240,255,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer animate-bounce"
-            >
-              <Volume2 className="w-4 h-4 text-[#080C14]" />
-              <span>Tap Here or Click Anywhere to Start Audio</span>
-            </button>
-          )}
+        <div className="absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-auto">
           <button
             onClick={(e) => {
               e.stopPropagation();
               handleSkip();
             }}
-            className="group inline-flex items-center gap-2.5 px-7 py-3 rounded-full text-xs sm:text-sm font-mono font-bold bg-[#0F172A]/90 backdrop-blur-sm border border-[#00F0FF]/50 text-[#FFFFFF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all duration-300 shadow-[0_0_20px_rgba(0,198,255,0.25)] hover:scale-105 active:scale-95 cursor-pointer uppercase tracking-widest"
+            className="group inline-flex items-center gap-2.5 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-mono font-bold bg-[#0F172A]/90 backdrop-blur-sm border border-[#00F0FF]/50 text-[#FFFFFF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all duration-300 shadow-[0_0_20px_rgba(0,198,255,0.25)] hover:scale-105 active:scale-95 cursor-pointer uppercase tracking-widest whitespace-nowrap"
           >
             <span>Skip Intro</span>
             <span className="text-[#00F0FF] group-hover:text-[#080C14] transition-colors text-base">→</span>
@@ -385,5 +262,3 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
     </div>
   );
 };
-
-export default KineticTypographyLoader;

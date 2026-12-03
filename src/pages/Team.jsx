@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Users, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PashuVaaniWordmark, NvidiaLogoMark, VliifLogoMark, XyzLogoMark } from '../components/BrandMarks';
 
 export default function Team() {
   return (
@@ -25,16 +26,17 @@ export default function Team() {
       </section>
 
       {/* Partners Showcase */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           
-          <div className="glass-card rounded-3xl p-8 border border-[#00F0FF]/40 space-y-4">
-            <span className="text-xs font-mono font-bold text-[#00F0FF] uppercase">LEAD ORGANISER</span>
-            <h3 className="text-2xl font-black text-white font-display">PashuVaani Tech Private Limited</h3>
+          <div className="glass-card rounded-3xl p-7 border border-[#00F0FF]/40 space-y-4">
+            <span className="text-xs font-mono font-bold text-[#00F0FF] uppercase block">LEAD ORGANISER</span>
+            <PashuVaaniWordmark className="h-11 w-auto object-contain" alt="PashuVaani Tech" />
+            <h3 className="text-xl font-black text-white font-display">PashuVaani Tech Private Limited</h3>
             <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
               Driving veterinary innovation, animal healthcare diagnostics, and farmer-connect technology. Organising team leads the technical problem statements, industry mentorship, and post-hackathon incubation pipeline.
             </p>
-            <div className="pt-2">
+            <div className="pt-1">
               <a 
                 href="https://pashuvaani.com/" 
                 target="_blank" 
@@ -47,14 +49,39 @@ export default function Team() {
             </div>
           </div>
 
-          <div className="glass-card rounded-3xl p-8 border border-[#818CF8]/40 space-y-4">
-            <span className="text-xs font-mono font-bold text-[#818CF8] uppercase">VENUE & CLINICAL PARTNER</span>
-            <h3 className="text-2xl font-black text-white font-display">GADVASU, Ludhiana</h3>
+          <div className="glass-card rounded-3xl p-7 border border-[#818CF8]/40 space-y-4">
+            <span className="text-xs font-mono font-bold text-[#818CF8] uppercase block">INCUBATION &amp; VENUE PARTNER</span>
+            <VliifLogoMark className="h-12 w-auto object-contain" alt="VLIIF" />
+            <h3 className="text-xl font-black text-white font-display">VLIIF · GADVASU, Ludhiana</h3>
             <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-              Guru Angad Dev Veterinary and Animal Sciences University hosts the 48-hour hackathon, opening its animal hospital facilities, veterinary clinical faculty mentorship, and livestock research testbeds.
+              Vety &amp; Livestock Innovation and Incubation Foundation hosts clinical validation at Guru Angad Dev Veterinary &amp; Animal Sciences University, opening animal hospital facilities and livestock testbeds.
             </p>
-            <div className="pt-2 text-xs font-mono text-[#818CF8]">
+            <div className="pt-1 text-xs font-mono text-[#818CF8]">
               Ludhiana, Punjab, India
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-7 border border-lime-500/40 space-y-4">
+            <span className="text-xs font-mono font-bold text-lime-500 uppercase block">TECH ECOSYSTEM</span>
+            <NvidiaLogoMark className="h-11 w-auto object-contain" alt="NVIDIA" />
+            <h3 className="text-xl font-black text-white font-display">NVIDIA AI Ecosystem</h3>
+            <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+              Supporting accelerated AI &amp; edge inference workflows for real-time veterinary imaging, animal health diagnostics, and scalable research prototypes.
+            </p>
+            <div className="pt-1 text-xs font-mono text-lime-500">
+              AI &amp; Edge Compute
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-7 border border-purple-500/40 space-y-4">
+            <span className="text-xs font-mono font-bold text-purple-400 uppercase block">DOMAIN PARTNER</span>
+            <XyzLogoMark className="h-10 w-auto object-contain" alt=".xyz" />
+            <h3 className="text-xl font-black text-white font-display">.xyz Domains</h3>
+            <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+              Empowering builders and student innovators at HIVE 2K27 to ship live web prototypes and animal-health platforms online.
+            </p>
+            <div className="pt-1 text-xs font-mono text-purple-400">
+              Web &amp; Launch Identity
             </div>
           </div>
 

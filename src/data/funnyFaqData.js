@@ -1,3 +1,51 @@
+export const CARD_PALETTES = [
+  {
+    name: 'cyber-violet',
+    gradient: 'linear-gradient(155deg, #7C3AED 0%, #4F46E5 52%, #1E1B4B 100%)',
+    border: 'border-violet-300/60',
+    glow: '0 24px 60px -12px rgba(124, 58, 237, 0.55), 0 0 32px rgba(167, 139, 250, 0.35)',
+    pillBg: 'bg-white/20 text-white border-white/30',
+    orbBg: 'from-amber-300/35 via-fuchsia-400/25 to-violet-500/30',
+    accentText: 'text-violet-100',
+  },
+  {
+    name: 'electric-cyan',
+    gradient: 'linear-gradient(155deg, #06B6D4 0%, #2563EB 55%, #0F172A 100%)',
+    border: 'border-cyan-300/60',
+    glow: '0 24px 60px -12px rgba(6, 182, 212, 0.55), 0 0 32px rgba(56, 189, 248, 0.35)',
+    pillBg: 'bg-white/20 text-white border-white/30',
+    orbBg: 'from-cyan-200/35 via-sky-400/25 to-blue-600/30',
+    accentText: 'text-cyan-100',
+  },
+  {
+    name: 'solar-coral',
+    gradient: 'linear-gradient(155deg, #F59E0B 0%, #EC4899 58%, #4C0519 100%)',
+    border: 'border-amber-200/60',
+    glow: '0 24px 60px -12px rgba(245, 158, 11, 0.5), 0 0 32px rgba(236, 72, 153, 0.35)',
+    pillBg: 'bg-white/20 text-white border-white/30',
+    orbBg: 'from-yellow-200/40 via-orange-300/30 to-pink-500/30',
+    accentText: 'text-amber-100',
+  },
+  {
+    name: 'bio-emerald',
+    gradient: 'linear-gradient(155deg, #10B981 0%, #0D9488 55%, #042F2E 100%)',
+    border: 'border-emerald-300/60',
+    glow: '0 24px 60px -12px rgba(16, 185, 129, 0.5), 0 0 32px rgba(45, 212, 191, 0.3)',
+    pillBg: 'bg-white/20 text-white border-white/30',
+    orbBg: 'from-lime-200/35 via-emerald-300/25 to-teal-600/30',
+    accentText: 'text-emerald-100',
+  },
+  {
+    name: 'neon-magenta',
+    gradient: 'linear-gradient(155deg, #D946EF 0%, #7E22CE 55%, #1E1035 100%)',
+    border: 'border-fuchsia-300/60',
+    glow: '0 24px 60px -12px rgba(217, 70, 239, 0.5), 0 0 32px rgba(192, 132, 252, 0.35)',
+    pillBg: 'bg-white/20 text-white border-white/30',
+    orbBg: 'from-pink-200/35 via-fuchsia-400/25 to-purple-600/30',
+    accentText: 'text-fuchsia-100',
+  }
+];
+
 export const CATEGORY_THEMES = {
   vet_tech: {
     accent: '#00F0FF',
@@ -44,6 +92,8 @@ export const CATEGORY_THEMES = {
 export const FUNNY_FAQS = [
   {
     id: 1,
+    shortTitle: "The Tech Teammate",
+    emoji: "🧑‍💻",
     q: "I'm an engineering student. What do I know about animals?",
     category: "vet_tech",
     categoryLabel: "🩺 Vet vs Tech",
@@ -55,6 +105,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 2,
+    shortTitle: "The Vet Expert",
+    emoji: "🩺",
     q: "I'm a vet student. Do I need to know how to code in Python or C++?",
     category: "vet_tech",
     categoryLabel: "🩺 Vet vs Tech",
@@ -66,6 +118,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 3,
+    shortTitle: "The Snack Hunter",
+    emoji: "🍿",
     q: "Can I come just for the vibes, snacks, and free stickers?",
     category: "hackathon_life",
     categoryLabel: "☕ 3 AM Hackathon Life",
@@ -77,6 +131,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 4,
+    shortTitle: "The Evidence Seeker",
+    emoji: "🧪",
     q: "Is 'trust me bro' a valid scientific research methodology?",
     category: "survival",
     categoryLabel: "🎓 Survival & Advice",
@@ -88,6 +144,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 5,
+    shortTitle: "The Street-Smart Builder",
+    emoji: "🎓",
     q: "Do I need to be an academic 9.9 CGPA topper to join?",
     category: "survival",
     categoryLabel: "🎓 Survival & Advice",
@@ -99,6 +157,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 6,
+    shortTitle: "The AI Realist",
+    emoji: "🤖",
     q: "Can we solve all animal-health problems by just slapping AI on it?",
     category: "ai_tech",
     categoryLabel: "🤖 AI & Tech Realities",
@@ -110,6 +170,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 7,
+    shortTitle: "The 3 AM Tinkerer",
+    emoji: "🛠️",
     q: "What if our prototype looks like it was assembled at 3:45 AM in the dark?",
     category: "hackathon_life",
     categoryLabel: "☕ 3 AM Hackathon Life",
@@ -121,6 +183,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 8,
+    shortTitle: "The Weekend Sprinter",
+    emoji: "⏱️",
     q: "What can we actually build in 48 hours? A finished enterprise unicorn?",
     category: "hackathon_life",
     categoryLabel: "☕ 3 AM Hackathon Life",
@@ -132,6 +196,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 9,
+    shortTitle: "The Live Demo Survivor",
+    emoji: "💥",
     q: "What if our prototype completely crashes during the live pitch?",
     category: "teamwork",
     categoryLabel: "💡 Teamwork & Chaos",
@@ -143,6 +209,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 10,
+    shortTitle: "The Squad Diplomat",
+    emoji: "⚔️",
     q: "What if my team absolutely hates my favorite idea?",
     category: "teamwork",
     categoryLabel: "💡 Teamwork & Chaos",
@@ -154,6 +222,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 11,
+    shortTitle: "The Caffeine Alchemist",
+    emoji: "☕",
     q: "Can our squad survive the 48 hours purely on caffeine and adrenaline?",
     category: "hackathon_life",
     categoryLabel: "☕ 3 AM Hackathon Life",
@@ -165,6 +235,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 12,
+    shortTitle: "The 37-Tab Wizard",
+    emoji: "🔥",
     q: "Is it normal if my laptop currently has 37 browser tabs open?",
     category: "ai_tech",
     categoryLabel: "🤖 AI & Tech Realities",
@@ -176,6 +248,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 13,
+    shortTitle: "The LinkedIn Strategist",
+    emoji: "💼",
     q: "Can I put 'Founder & CEO' on my LinkedIn after this weekend?",
     category: "survival",
     categoryLabel: "🎓 Survival & Advice",
@@ -187,6 +261,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 14,
+    shortTitle: "The Family Negotiator",
+    emoji: "🏡",
     q: "What do I tell my parents I'm doing for 48 hours straight?",
     category: "survival",
     categoryLabel: "🎓 Survival & Advice",
@@ -198,6 +274,8 @@ export const FUNNY_FAQS = [
   },
   {
     id: 15,
+    shortTitle: "The Head Chef",
+    emoji: "👨‍🍳",
     q: "Can our team yell 'We're cooking!' every 15 minutes?",
     category: "teamwork",
     categoryLabel: "💡 Teamwork & Chaos",
