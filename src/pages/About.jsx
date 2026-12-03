@@ -9,7 +9,11 @@ import {
   Eye,
   Lightbulb,
   ArrowRight,
-  ExternalLink
+  ExternalLink,
+  Stethoscope,
+  Code2,
+  Cpu,
+  Layers,
 } from 'lucide-react';
 import OneHealthVisual from '../components/OneHealthVisual';
 import { PashuVaaniWordmark, NvidiaLogoMark, VliifLogoMark, XyzLogoMark } from '../components/BrandMarks';

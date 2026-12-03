@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
+  Mail,
+  Copy,
+  Check,
+  Send,
   MapPin,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
   Navigation,
-  Building2,
-  MessageSquare
+  MessageSquare,
 } from 'lucide-react';
 import { InstagramIcon, LinkedinIcon } from '../components/SocialIcons';
 import { PashuVaaniIcon } from '../components/BrandMarks';
@@ -349,45 +352,18 @@ export default function Contact() {
                       {errors.message && <p className="text-rose-400 text-[11px] mt-1">{errors.message}</p>}
                     </div>
 
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <span>Send Message</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-
-          {/* Right Column: Venue & Organisation Info (5 cols) */}
-          <div className="lg:col-span-5 space-y-6">
-
-            {/* Organiser Card */}
-            <div className="glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/30 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#00F0FF] uppercase">
-                <Building2 className="w-4 h-4" />
-                <span>ORGANISER</span>
-              </div>
-              <h3 className="text-xl font-black text-[#FFFFFF] font-display">
-                PashuVaani Tech Private Limited
-              </h3>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">
-                Pioneering technology that transforms animal healthcare, disease surveillance, and dairy farmer economics.
-              </p>
-              <div className="pt-1 flex flex-col space-y-2 text-xs font-mono">
-                <a
-                  href="https://pashuvaani.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#00F0FF] hover:underline flex items-center gap-1.5"
-                >
-                  <span>Website: https://pashuvaani.com/</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <span>Send Message</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 

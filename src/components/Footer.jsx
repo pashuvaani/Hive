@@ -1,7 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ExternalLink, Building2, MapPin } from 'lucide-react';
-import { InstagramIcon, LinkedinIcon, YoutubeIcon } from './SocialIcons';
+import { ArrowUp, ExternalLink, Building2, MapPin, Phone, Mail } from 'lucide-react';
+import { InstagramIcon, LinkedinIcon } from './SocialIcons';
+import {
+  HiveLogoMark,
+  PashuVaaniWordmark,
+  VliifLogoMark,
+  NvidiaLogoMark,
+  XyzLogoMark,
+} from './BrandMarks';
 
 export default function Footer() {
   const scrollToTop = () => {

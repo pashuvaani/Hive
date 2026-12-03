@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle2,
@@ -14,7 +14,10 @@ import {
   Printer,
   Download,
   QrCode,
-  Database
+  Database,
+  Check,
+  Mail,
+  ShieldCheck,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PROBLEM_STATEMENTS } from '../data/problemStatementsData';
@@ -462,8 +465,6 @@ Sent to hivethehackthone@gmail.com
                 </div>
               </div>
             </div>
-          </div>
-
           </div>
 
           {/* Bottom Navigation Links (Hidden in print) */}
