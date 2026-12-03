@@ -1,0 +1,165 @@
+
+import mongoose from "mongoose";
+
+const registrationSchema = new mongoose.Schema(
+  {
+    // Unique registration ticket
+    ticketId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true
+    },
+
+    // Step 1: Team Details
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true
+    },
+
+    teamName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    teamLeadName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    teamLeadPhone: {
+      type: String,
+      required: true
+    },
+
+    teamLeadEmail: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true
+    },
+
+    teamSize: {
+      type: String,
+      enum: ["4", "5", "6"],
+      required: true
+    },
+
+    // Step 2: College Details
+    collegeName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    cityState: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    alternatePhone: {
+      type: String,
+      required: true
+    },
+
+    collegeType: {
+      type: String,
+      enum: ["Government", "Private", "Deemed University", "Other"],
+      required: true
+    },
+
+    departmentStream: {
+      type: String,
+      enum: [
+        "Veterinary Science",
+        "Engineering",
+        "Computer Science / IT",
+        "Biotechnology",
+        "Life Sciences"
+      ],
+      required: true
+    },
+
+    referralSource: {
+      type: String,
+      enum: [
+        "College",
+        "Social Media",
+        "Friends",
+        "Faculty",
+        "PashuVaani",
+        "GADVASU"
+      ],
+      required: true
+    },
+
+    // Step 3: Team Members
+    member2Name: { type: String, required: true, trim: true },
+    member2Course: { type: String, required: true, trim: true },
+    member2Year: { type: String, required: true, trim: true },
+
+    member3Name: { type: String, required: true, trim: true },
+    member3Course: { type: String, required: true, trim: true },
+    member3Year: { type: String, required: true, trim: true },
+
+    member4Name: { type: String, required: true, trim: true },
+    member4Course: { type: String, required: true, trim: true },
+    member4Year: { type: String, required: true, trim: true },
+
+    // For 5th and 6th members
+    additionalMembers: {
+      type: String,
+      default: ""
+    },
+
+    // Step 4: Confirmations
+    detailsCorrect: {
+      type: String,
+      enum: ["Yes", "No"],
+      default: "Yes"
+    },
+
+    agreeParticipate: {
+      type: String,
+      enum: ["Yes", "No"],
+      default: "Yes"
+    },
+
+    declarationAccepted: {
+      type: Boolean,
+      required: true,
+      validate: {
+        validator: value => value === true,
+        message: "Declaration must be accepted"
+      }
+    },
+
+    // Registration and verification status
+    registrationStatus: {
+      type: String,
+      default: "submitted",
+      enum: ["submitted"]
+    },
+
+    verificationStatus: {
+      type: String,
+      default: "pending",
+      enum: ["pending", "verified"]
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+const Registration = mongoose.model(
+  "Registration",
+  registrationSchema
+);
+
+export default Registration;

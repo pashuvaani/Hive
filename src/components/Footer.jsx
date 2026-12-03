@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, ExternalLink, Building2, MapPin } from 'lucide-react';
-import { InstagramIcon, LinkedinIcon } from './SocialIcons';
-import { HiveLogoMark, NvidiaLogoMark, PashuVaaniWordmark, VliifLogoMark, XyzLogoMark } from './BrandMarks';
+import { InstagramIcon, LinkedinIcon, YoutubeIcon } from './SocialIcons';
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -13,11 +12,11 @@ export default function Footer() {
     <footer className="w-full border-t border-white/10 bg-[#05080F] relative z-10 overflow-hidden text-[#94A3B8]">
       {/* Ambient gradient top glow line */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[2px] bg-gradient-to-r from-transparent via-[#00F0FF] to-transparent opacity-70"></div>
-      
+
       {/* Main Footer Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-[#818CF8]/15">
-          
+
           {/* Col 1: Brand Info (5 cols) */}
           <div className="lg:col-span-5 flex flex-col items-start space-y-4">
             <Link to="/" className="flex items-center gap-3 group">
@@ -46,20 +45,38 @@ export default function Footer() {
               A 48-hour interdisciplinary innovation hackathon uniting veterinary science, artificial intelligence, animal health, and engineering to build transformative solutions for animals.
             </p>
 
+            {/* Direct Contact Info */}
+            <div className="pt-1 flex flex-col gap-1.5 text-xs font-mono text-[#CBD5E1]">
+              <a
+                href="tel:+917073041236"
+                className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                <span>+91 7073041236</span>
+              </a>
+              <a
+                href="mailto:hivethehackthone@gmail.com"
+                className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                <span>hivethehackthone@gmail.com</span>
+              </a>
+            </div>
+
             <div className="flex items-center gap-3 pt-2">
-              <a 
-                href="https://www.instagram.com/pashuvaani.ai?utm_source=ig_web_button_share_sheet&hvrq=ZDNlZDc0MzIxNw==" 
-                target="_blank" 
-                rel="noreferrer" 
+              <a
+                href="https://www.instagram.com/pashuvaani.ai?utm_source=ig_web_button_share_sheet&hvrq=ZDNlZDc0MzIxNw=="
+                target="_blank"
+                rel="noreferrer"
                 className="w-9 h-9 rounded-full border border-[#818CF8]/25 bg-[#0F172A]/60 flex items-center justify-center hover:text-[#00F0FF] hover:border-[#00F0FF] hover:bg-[#0F172A] transition-all"
                 aria-label="Instagram"
               >
                 <InstagramIcon className="w-4 h-4" />
               </a>
-              <a 
-                href="https://share.google/V77pZZ2ULfXzuzRHy" 
-                target="_blank" 
-                rel="noreferrer" 
+              <a
+                href="https://share.google/V77pZZ2ULfXzuzRHy"
+                target="_blank"
+                rel="noreferrer"
                 className="w-9 h-9 rounded-full border border-[#818CF8]/25 bg-[#0F172A]/60 flex items-center justify-center hover:text-[#00F0FF] hover:border-[#00F0FF] hover:bg-[#0F172A] transition-all"
                 aria-label="LinkedIn"
               >
@@ -151,6 +168,29 @@ export default function Footer() {
               <div className="flex items-center gap-3 shrink-0">
                 <NvidiaLogoMark className="h-8 w-auto object-contain" alt="NVIDIA" />
                 <XyzLogoMark className="h-7 w-auto object-contain" alt=".xyz" />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#0F172A]/70 border border-[#00F0FF]/30 space-y-2 shadow-[0_0_15px_rgba(0,240,255,0.1)]">
+              <div className="text-[11px] font-mono uppercase text-[#00F0FF] font-semibold flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#00F0FF]" />
+                <span>Direct Contact & Support</span>
+              </div>
+              <div className="flex flex-col space-y-1.5 text-xs font-mono">
+                <a
+                  href="tel:+917073041236"
+                  className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                  <span>+91 7073041236</span>
+                </a>
+                <a
+                  href="mailto:hivethehackthone@gmail.com"
+                  className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
+                  <span>hivethehackthone@gmail.com</span>
+                </a>
               </div>
             </div>
           </div>

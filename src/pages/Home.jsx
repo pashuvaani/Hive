@@ -1,125 +1,125 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   Sparkles,
   Activity,
   Stethoscope,
+  Code2,
   Clock,
   Calendar,
   MapPin,
-  Lightbulb,
-  Users,
-  HelpCircle,
-  Cpu,
+  Compass,
+  Lightbulb
 } from 'lucide-react';
 import NeuralCanvas from '../components/NeuralCanvas';
 import LogoMarquee from '../components/LogoMarquee';
 import BioScanner from '../components/BioScanner';
+import CyberCountdown from '../components/CyberCountdown';
+import FunnyFAQ from '../components/FunnyFAQ';
 import PashuTrustStrip from '../components/PashuTrustStrip';
 
-const TRACK_SPOTLIGHTS = [
-  {
-    id: 'cat-01',
-    code: 'CAT-01',
-    title: 'Innovation & Assistive Tech',
-    shortDesc: 'Zero-restraint hospital & field hardware.',
-    icon: Activity,
-    gradient: 'linear-gradient(135deg, #0284C7 0%, #0369A1 55%, #0F172A 100%)',
-    accent: '#38BDF8',
-    count: '4 Official Statements (INN-01..04)',
-    headline: 'Mechanical & IoT Care Without Clinical Trauma',
-    summary:
-      'Reimagine how vets lift recumbent cattle, stabilize equine fractures, monitor shelter comfort, and adjust canine wheelchairs as pets recover.',
-    featuredMission: 'Low-Stress Mechanical Dairy Cattle Lifter & Smart Hospital Harness',
-    tags: ['Biomechanics', 'Actuators', 'ESP32 Sensors', 'Smart Shelter'],
-  },
-  {
-    id: 'cat-02',
-    code: 'CAT-02',
-    title: 'Diagnostics & IoT Screening',
-    shortDesc: 'Edge vision, thermal & acoustic triage.',
-    icon: Stethoscope,
-    gradient: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 55%, #1E1B4B 100%)',
-    accent: '#A78BFA',
-    count: '4 Official Statements (DIA-01..04)',
-    headline: 'Spot Outbreaks 48 Hours Before Fever Breaks',
-    summary:
-      'Build smartphone vision screeners for Lumpy Skin Disease, thermal mastitis triage, continuous estrus wearables, and gait lameness AI.',
-    featuredMission: 'Offline Smartphone Lumpy Skin & Mastitis Edge-Vision Triage',
-    tags: ['Computer Vision', 'Edge AI', 'Thermal IR', 'Wearables'],
-  },
-  {
-    id: 'cat-03',
-    code: 'CAT-03',
-    title: 'Nutrition & Feed Systems',
-    shortDesc: 'Precision rations, intake & milk safety.',
-    icon: Lightbulb,
-    gradient: 'linear-gradient(135deg, #059669 0%, #0D9488 55%, #042F2E 100%)',
-    accent: '#34D399',
-    count: '4 Official Statements (NUT-01..04)',
-    headline: 'Cut Farm Feed Waste & Boost Herd Resilience',
-    summary:
-      'Engineer regional least-cost ration optimizers, RFID bunk intake controllers, transition-cow ketosis alerts, and custom pet nutrition engines.',
-    featuredMission: 'Regional Least-Cost Dairy Ration & Methane Optimizer',
-    tags: ['Optimization', 'RFID Hardware', 'Biomarkers', 'Agri-Supply'],
-  },
-  {
-    id: 'cat-04',
-    code: 'CAT-04',
-    title: 'Open Category & Moonshots',
-    shortDesc: 'Bio-acoustics, biorefineries & wildcards.',
-    icon: Sparkles,
-    gradient: 'linear-gradient(135deg, #DB2777 0%, #9333EA 55%, #1E1B4B 100%)',
-    accent: '#F472B6',
-    count: '4 Core + 6 Moonshots',
-    headline: 'Uncharted Frontiers Across One Health',
-    summary:
-      'Pitch wild interdisciplinary breakthroughs — from barn cough acoustic radar and manure biorefineries to Indigenous breed genomics.',
-    featuredMission: 'Bio-Acoustic Barn Cough Radar + Zero-Waste Dairy Biorefinery',
-    tags: ['Audio FFT', 'One Health', 'Biorefinery', 'Genomics'],
-  },
-];
-
-const TELEMETRY_ITEMS = [
-  { label: 'DATES', value: 'TBA', sub: 'Announcing Soon' },
-  { label: 'SPRINT DURATION', value: '48 Hours', sub: 'Non-Stop Build' },
-  { label: 'HOST CAMPUS', value: 'GADVASU', sub: 'Ludhiana, Punjab' },
-  { label: 'REGISTRATION', value: 'Open Now', sub: '4–6 Member Squads' },
-];
-
-const QUICK_PORTALS = [
-  {
-    title: '48-Hour Experience',
-    sub: 'Scrub Hour 00 kickoff through Demo Day & incubation',
-    to: '/experience',
-    icon: Clock,
-    cta: 'Scrub Timeline',
-    pill: '00H → 48H',
-  },
-  {
-    title: 'Squad Reactor Lab',
-    sub: 'Mix Vets, AI Engineers, IoT Makers & Product Designers',
-    to: '/participants',
-    icon: Users,
-    cta: 'Test Squad Fit',
-    pill: '4–6 SEATS',
-  },
-  {
-    title: 'Unfiltered FAQ Deck',
-    sub: '15 honest answers on Wi-Fi, food, hardware & judging',
-    to: '/faq',
-    icon: HelpCircle,
-    cta: 'Pick a Card',
-    pill: '15 CARDS',
-  },
-];
-
 export default function Home() {
-  const [activeTrackIdx, setActiveTrackIdx] = useState(0);
-  const activeTrack = TRACK_SPOTLIGHTS[activeTrackIdx];
-  const ActiveTrackIcon = activeTrack.icon;
+  const domains = [
+    {
+      code: "CATEGORY 1",
+      title: "Innovation & Assistive Devices",
+      desc: "Affordable large-animal lifters, universal adjustable pet wheelchairs, external fracture-support aids, and climate-responsive smart shelters.",
+      icon: Activity,
+      count: "4 Problem Statements (INN-01 to INN-04)",
+      tag: "HARDWARE & ROBOTICS"
+    },
+    {
+      code: "CATEGORY 2",
+      title: "Diagnostics & IoT Screening",
+      desc: "Edge-AI Lumpy Skin Disease & subclinical mastitis detection, moving animal vital-sign monitoring, heatstroke alerts, and computer-vision lameness scoring.",
+      icon: Stethoscope,
+      count: "4 Problem Statements (DIA-01 to DIA-04)",
+      tag: "VISION, SENSORS & AI"
+    },
+    {
+      code: "CATEGORY 3",
+      title: "Nutrition & Feed Systems",
+      desc: "Least-cost livestock ration balancing optimization, RFID individualized feed-dominance control, ketosis prediction, and activity-linked pet nutrition.",
+      icon: Lightbulb,
+      count: "4 Problem Statements (NUT-01 to NUT-04)",
+      tag: "OPTIMIZATION & IOT"
+    },
+    {
+      code: "CATEGORY 4",
+      title: "Open Category & Moonshots",
+      desc: "Bio-acoustic barn respiratory illness detection, non-invasive thermal intelligence, circular manure biorefineries, and indigenous breed conservation.",
+      icon: Sparkles,
+      count: "4 Core + 6 Moonshot Themes",
+      tag: "INTERDISCIPLINARY MOONSHOTS"
+    }
+  ];
+
+  const profileCards = [
+    {
+      role: "CARD 1 — THE VETS & VET STUDENTS",
+      title: "The Animal Experts",
+      color: "#00F0FF",
+      tag: "CLINICAL & BIOLOGICAL KNOWLEDGE",
+      body: "You know animals and the problems they face. When everyone else is Googling 'why is the cow doing that?', you bring the animal-health knowledge. You're the animal experts."
+    },
+    {
+      role: "CARD 2 — THE TECHIES & ENGINEERING STUDENTS",
+      title: "The Builders & Coders",
+      color: "#818CF8",
+      tag: "AI, EMBEDDED & SOFTWARE",
+      body: "Code, AI, apps, gadgets — if you love figuring out how things work, you're in. Someone says, 'What if we build this?' You're already opening your laptop."
+    },
+    {
+      role: "CARD 3 — THE RESEARCHERS & SCIENCE STUDENTS",
+      title: "The Evidence Seekers",
+      color: "#94A3B8",
+      tag: "DATA & SCIENTIFIC RIGOR",
+      body: "You ask questions. Then more questions. Then question the answer. 'Where's the evidence?' is basically your catchphrase."
+    },
+    {
+      role: "CARD 4 — THE CURIOUS ONES",
+      title: "The Creative Mavericks",
+      color: "#00F0FF",
+      tag: "OUT-OF-THE-BOX THINKERS",
+      body: "You don't have to be a topper, a coding genius or the person who always has their life together. Maybe you're creative. Maybe you think differently. Maybe you have an idea that sounds a little crazy — but could be worth exploring. No superpowers required. Just show up ready to learn."
+    },
+    {
+      role: "CARD 5 — THE INDUSTRY FOLKS & MENTORS",
+      title: "The Reality Check",
+      color: "#818CF8",
+      tag: "SCALE & VALIDATION",
+      body: "You've seen how ideas work in the real world. Help teams figure out whether their brilliant idea has potential beyond a PowerPoint slide."
+    }
+  ];
+
+  const steps = [
+    {
+      num: "01",
+      title: "UNDERSTAND THE CHALLENGE",
+      desc: "We bring the problem statement. You bring your curiosity. Understand the challenge, explore who it affects and figure out what a better solution could look like."
+    },
+    {
+      num: "02",
+      title: "FIND YOUR PEOPLE",
+      desc: "Team up with people who see the problem differently. Your next big idea might come from someone outside your field."
+    },
+    {
+      num: "03",
+      title: "QUESTION EVERYTHING",
+      desc: "Why do we do it this way? Could it work better? What are we missing?"
+    },
+    {
+      num: "04",
+      title: "MAKE SOMETHING",
+      desc: "Build a concept, prototype or proof of concept. Test an idea. Learn what works and what doesn't."
+    },
+    {
+      num: "05",
+      title: "TAKE IT FURTHER",
+      desc: "The 48 hours may end, but the ideas don't have to. PashuVaani will help explore promising solutions beyond HIVE and identify opportunities to refine, develop and validate them further."
+    }
+  ];
 
   return (
     <div className="relative min-h-screen bg-[#080C14] cyber-bg overflow-hidden text-[#94A3B8]">
@@ -241,113 +241,172 @@ export default function Home() {
           </Link>
         </div>
 
-        {/* 12-Col Interactive Split Deck */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch mb-6">
-          {/* Left: 4 Interactive Domain Tabs (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
-            {TRACK_SPOTLIGHTS.map((track, idx) => {
-              const Icon = track.icon;
-              const active = activeTrackIdx === idx;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => setActiveTrackIdx(idx)}
-                  onMouseEnter={() => setActiveTrackIdx(idx)}
-                  className={`text-left rounded-2xl p-4 border transition-all cursor-pointer flex items-center justify-between gap-3 group ${
-                    active
-                      ? 'bg-[#0F172A] border-[#00F0FF] shadow-[0_0_24px_rgba(0,240,255,0.2)]'
-                      : 'glass-card border-white/10 hover:border-[#00F0FF]/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110"
-                      style={{
-                        backgroundColor: `${track.accent}20`,
-                        border: `1px solid ${track.accent}55`,
-                        color: track.accent,
-                      }}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono font-bold text-[#00F0FF]">
-                          {track.code}
-                        </span>
-                        <span className="text-[10px] font-mono text-[#94A3B8]">
-                          · {track.count}
-                        </span>
-                      </div>
-                      <div className="text-sm sm:text-base font-black text-white font-display truncate">
-                        {track.title}
-                      </div>
-                      <div className="text-xs sm:text-sm text-[#94A3B8] truncate">{track.shortDesc}</div>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    className={`w-4 h-4 shrink-0 transition-transform ${
-                      active ? 'text-[#00F0FF] translate-x-1' : 'text-[#94A3B8] group-hover:text-[#00F0FF]'
-                    }`}
-                  />
-                </button>
-              );
-            })}
+        {/* Narrative Box */}
+        <div className="p-6 sm:p-8 rounded-2xl bg-[#0F172A]/80 border border-[#818CF8]/25 max-w-4xl mx-auto text-center space-y-4">
+          <p className="text-sm sm:text-base text-[#FFFFFF] leading-relaxed">
+            "You might create a prototype. You might test a fresh idea. You might realise your first plan needs improvement. And that's okay. That's how you learn. You don't need all the answers. You just need to show up, think together and be ready to try."
+          </p>
+          <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase tracking-widest">
+            48 HOURS • REAL PROBLEMS • DIFFERENT MINDS • LET'S SEE WHAT HAPPENS
+          </div>
+        </div>
+
+      </section>
+
+      {/* ========================================================
+          SECTION 4 — WHY HIVE?
+          ======================================================== */}
+      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
+        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
+          <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
+            COLLABORATIVE SYNERGY
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display">
+            WHY HIVE? WHY NOT JUST DO YOUR OWN THING?
+          </h2>
+          <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+            Because a vet can't be expected to know every line of code. And a coder can't be expected to know everything about animal health. But put them together, add a researcher who keeps asking "Where's the evidence?", and suddenly, the conversation gets interesting.
+          </p>
+          <p className="text-xs font-mono text-[#818CF8] font-semibold uppercase tracking-wider">
+            Different brains. Different skills. One shared mission.
+          </p>
+        </div>
+
+        {/* 3 Visual Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+          {/* Card 1 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#00F0FF]/40 flex items-center justify-center text-[#00F0FF] mb-5 shadow-[0_0_15px_rgba(0,198,255,0.2)]">
+                <Stethoscope className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                PILLAR 01
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Veterinary Knowledge
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Understand the problems. Bring clinical ground truth, pathology insight, herd behavior, and the real friction points that farmers and veterinarians encounter daily.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#818CF8] font-semibold">
+              → Identifying what actually matters
+            </div>
           </div>
 
-          {/* Right: Vibrant Living Track Spotlight Card (7 cols) */}
-          <div className="lg:col-span-7 flex">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTrack.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                style={{ background: activeTrack.gradient }}
-                className="preserve-white w-full rounded-3xl p-6 sm:p-8 border border-white/25 text-white shadow-2xl flex flex-col justify-between gap-6 relative overflow-hidden"
-              >
-                <div className="absolute -top-16 -right-16 w-52 h-52 rounded-full bg-white/10 blur-3xl pointer-events-none" />
+          {/* Card 2 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#00F0FF]/40 flex flex-col justify-between bg-gradient-to-b from-[#0F172A] to-[#080C14]">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#00F0FF]/20 border border-[#00F0FF] flex items-center justify-center text-[#00F0FF] mb-5 electric-glow">
+                <Code2 className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                PILLAR 02
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Technology & AI
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Build innovative solutions. Neural networks, embedded IoT sensors, computer vision, mobile diagnostic workflows, and low-power hardware that turns theory into real functioning prototypes.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#00F0FF] font-semibold">
+              → Transforming ideas into execution
+            </div>
+          </div>
 
-                <div className="space-y-4 relative z-10">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-black/25 border border-white/20 text-[10px] font-mono font-bold uppercase tracking-wider">
-                      {activeTrack.code} · {activeTrack.count}
-                    </span>
-                    <ActiveTrackIcon className="w-6 h-6 text-white/90" />
-                  </div>
+          {/* Card 3 */}
+          <div className="glass-card glass-card-hover rounded-2xl p-6 sm:p-8 border border-[#818CF8]/25 flex flex-col justify-between">
+            <div>
+              <div className="w-14 h-14 rounded-2xl bg-[#080C14] border border-[#818CF8]/40 flex items-center justify-center text-[#818CF8] mb-5 shadow-[0_0_15px_rgba(110,198,255,0.2)]">
+                <Compass className="w-7 h-7" />
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[#818CF8] tracking-wider uppercase">
+                PILLAR 03
+              </span>
+              <h3 className="text-xl font-black text-[#FFFFFF] font-display mt-1 mb-3">
+                Research & Engineering
+              </h3>
+              <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                Validate and improve ideas. Ask the critical "where's the evidence?", design statistical field trials, ensure biocompatibility, and test solutions under realistic agricultural conditions.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-[#818CF8]/15 text-xs font-mono text-[#818CF8] font-semibold">
+              → Ensuring scientific validity
+            </div>
+          </div>
 
-                  <div>
-                    <h3 className="text-2xl sm:text-3xl font-black font-display leading-tight">
-                      {activeTrack.headline}
-                    </h3>
-                    <p className="text-sm sm:text-base text-white/90 leading-relaxed mt-2">
-                      {activeTrack.summary}
-                    </p>
-                  </div>
+        </div>
+      </section>
 
-                  <div className="p-4 rounded-2xl bg-black/25 border border-white/20 space-y-1">
-                    <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-200 font-bold">
-                      FEATURED OFFICIAL CHALLENGE
-                    </div>
-                    <div className="text-base font-bold font-display text-white">
-                      {activeTrack.featuredMission}
-                    </div>
-                  </div>
+      {/* ========================================================
+          SECTION 5 — WHO CAN JOIN THE HIVE?
+          ======================================================== */}
+      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
+        <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
+          <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
+            INTERDISCIPLINARY COHORT
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display">
+            YOUR PEOPLE ARE IN THE HIVE.
+          </h2>
+          <p className="text-base sm:text-lg text-[#818CF8] font-medium">
+            Different courses. Different brains. One big challenge.
+          </p>
+        </div>
+
+        {/* 5 Premium Profile Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          {profileCards.map((card, i) => (
+            <div
+              key={i}
+              className="glass-card glass-card-hover rounded-2xl p-6 border border-[#818CF8]/20 flex flex-col justify-between group"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                    {card.role}
+                  </span>
+                  <span className="w-2 h-2 rounded-full bg-[#00F0FF]"></span>
                 </div>
+                <h3 className="text-xl font-black text-[#FFFFFF] font-display mb-1 group-hover:text-[#00F0FF] transition-colors">
+                  {card.title}
+                </h3>
+                <div className="text-[10px] font-mono text-[#818CF8] font-bold uppercase mb-4">
+                  {card.tag}
+                </div>
+                <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                  {card.body}
+                </p>
+              </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/20 relative z-10">
-                  <div className="flex flex-wrap gap-1.5">
-                    {activeTrack.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-3 py-1 rounded-full bg-black/25 border border-white/20 text-xs font-mono font-semibold text-white/95"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+              <div className="mt-6 pt-3 border-t border-[#818CF8]/15 flex items-center justify-between text-xs font-mono text-[#818CF8]">
+                <span>Welcome to HIVE</span>
+                <span className="text-white font-bold">100% ELIGIBLE</span>
+              </div>
+            </div>
+          ))}
+
+          {/* 6th Card: Closing Manifesto Callout */}
+          <div className="glass-card rounded-2xl p-6 border border-[#00F0FF]/40 bg-gradient-to-br from-[#0F172A] to-[#080C14] flex flex-col justify-between">
+            <div className="space-y-3">
+              <span className="text-[10px] font-mono font-bold text-[#00F0FF] tracking-wider uppercase">
+                THE HIVE MANIFESTO
+              </span>
+              <h3 className="text-lg font-black text-[#FFFFFF] font-display">
+                You Belong Here.
+              </h3>
+              <div className="text-xs text-[#94A3B8] space-y-1 font-mono">
+                <div>• Not a vet? You're welcome.</div>
+                <div>• Not a coder? You're welcome.</div>
+                <div>• Still figuring out what you're good at? Same energy. You're welcome.</div>
+              </div>
+              <p className="text-xs text-[#FFFFFF] font-semibold pt-1">
+                Bring your skills. Bring your questions. Bring your slightly unhinged 2 AM ideas. Just don't bring the "not my department" attitude.
+              </p>
+            </div>
 
                   <Link
                     to="/challenges"
@@ -362,24 +421,23 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Interactive Hub Portals Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {QUICK_PORTALS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="glass-card glass-card-hover rounded-2xl p-5 border border-white/10 flex flex-col justify-between gap-4 group"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-[#080C14] border border-[#00F0FF]/35 flex items-center justify-center text-[#00F0FF] group-hover:scale-110 transition-transform">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/25 text-[10px] font-mono font-bold text-[#00F0FF]">
-                    {item.pill}
-                  </span>
-                </div>
+      </section>
+
+      {/* ========================================================
+          SECTION 6 — THE 48-HOUR EXPERIENCE
+          ======================================================== */}
+      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/15">
+        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
+          <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#00F0FF]">
+            THE HACKATHON TIMELINE
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display">
+            48 HOURS. WHAT COULD WE ACTUALLY DO?
+          </h2>
+          <p className="text-sm sm:text-base text-[#94A3B8]">
+            From the initial problem reveal to post-hackathon incubation with PashuVaani — here is how your journey unfolds.
+          </p>
+        </div>
 
                 <div>
                   <h4 className="text-base sm:text-lg font-black text-white font-display group-hover:text-[#00F0FF] transition-colors">
@@ -399,41 +457,50 @@ export default function Home() {
       </section>
 
       {/* ========================================================
-          3. PARTNERS & INCUBATION GUARANTEE
+          SECTION 7 — THE UNFILTERED HIVE FAQ (FUNNY, UNIQUE, INTERACTIVE)
+          ======================================================== */}
+      <div className="border-t border-[#818CF8]/15">
+        <FunnyFAQ />
+      </div>
+
+      {/* ========================================================
+          SECTION 8 — ORGANISERS & INCUBATION TRUST STRIP
           ======================================================== */}
       <PashuTrustStrip />
 
       {/* ========================================================
-          4. HIGH-CONTRAST FINAL GRADIENT CTA POSTER
+          SECTION 9 — FINAL CTA
           ======================================================== */}
-      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          style={{ background: 'linear-gradient(135deg, #0284C7 0%, #4F46E5 55%, #1E1B4B 100%)' }}
-          className="preserve-white rounded-3xl p-8 sm:p-12 border border-white/25 text-white shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden"
-        >
-          <div className="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-          <div className="space-y-2 text-center md:text-left relative z-10">
-            <span className="inline-block px-3 py-1 rounded-full bg-black/25 border border-white/20 text-[10px] font-mono font-bold uppercase tracking-widest">
-              48 HOURS · PASHUVAANI × GADVASU
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black font-display leading-tight">
+      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#818CF8]/20 relative overflow-hidden">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1E293B]/60 via-[#080C14] to-[#0F172A] p-10 sm:p-20 border border-[#00F0FF]/50 text-center shadow-[0_0_60px_rgba(0,198,255,0.3)]">
+
+          <div className="max-w-3xl mx-auto space-y-6 relative z-10">
+            <h2 className="text-3xl sm:text-6xl font-black text-[#FFFFFF] font-display leading-[1.05]">
               THE FUTURE OF ANIMAL HEALTH NEEDS YOU.
             </h2>
-            <p className="text-xs sm:text-sm text-cyan-100 font-medium">
-              Bring your clinical insight, AI stack, or hardware rig to Ludhiana. Leave with validated real-world impact.
+
+            <p className="text-base sm:text-xl text-[#00F0FF] font-medium italic">
+              Ideas that heal. Technology that transforms. People who make it happen.
+            </p>
+
+            <div className="pt-2">
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-2.5 px-10 py-4 rounded-full font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all duration-300 font-display uppercase tracking-widest text-sm sm:text-base transform hover:-translate-y-1 shadow-[0_0_25px_rgba(0,198,255,0.5)] cursor-pointer"
+              >
+                <Sparkles className="w-5 h-5 text-[#080C14]" />
+                <span>JOIN THE HIVE</span>
+              </Link>
+            </div>
+
+            <p className="text-xs font-mono text-[#818CF8] tracking-widest uppercase font-semibold">
+              48 HOURS. REAL PROBLEMS. LIMITLESS POSSIBILITIES.
             </p>
           </div>
 
-          <Link
-            to="/register"
-            className="relative z-10 inline-flex items-center gap-2 px-8 py-4 rounded-full font-extrabold bg-white text-[#080C14] hover:scale-105 transition-transform shadow-xl font-display uppercase tracking-widest text-xs sm:text-sm shrink-0"
-          >
-            <Sparkles className="w-4 h-4 text-[#0284C7]" />
-            <span>JOIN THE HIVE</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
       </section>
+
     </div>
   );
 }

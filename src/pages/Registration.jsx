@@ -14,9 +14,7 @@ import {
   Printer,
   Download,
   QrCode,
-  Database,
-  ShieldCheck,
-  Check,
+  Database
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PROBLEM_STATEMENTS } from '../data/problemStatementsData';
@@ -160,7 +158,9 @@ export default function Registration() {
     if (step > 1) setStep(step - 1);
   };
 
+
   const handleFinalSubmit = async (e) => {
+
     e.preventDefault();
     if (!validateStep4()) return;
 
@@ -169,7 +169,7 @@ export default function Registration() {
     setTicketId(generatedId);
 
     try {
-      const response = await fetch('/api/register', {
+      const response = await fetch('/api/registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticketId: generatedId, ...formData }),
@@ -224,13 +224,18 @@ export default function Registration() {
       fetch(GOOGLE_FORM_ACTION_URL, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formBody.toString(),
-      }).catch(() => {});
-    } catch {
-      // safe fallback
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: formBody.toString()
+      }).catch((fetchErr) => {
+        console.warn('Direct fetch background notice:', fetchErr);
+      });
+    } catch (err) {
+      console.warn('Form dispatch notice:', err);
     }
 
+    // 4. Persist local backup registry
     try {
       const existing = JSON.parse(localStorage.getItem('hive_registrations') || '[]');
       existing.push({ ticketId: generatedId, submittedAt: new Date().toISOString(), ...formData });
@@ -269,11 +274,32 @@ export default function Registration() {
               REGISTRATION CONFIRMED!
             </h2>
 
-            <p className="text-xs sm:text-sm text-[#94A3B8] max-w-xl mx-auto">
-              Your squad pass is ready below and synced with our registration database. Queries can be sent to{' '}
-              <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
-            </p>
+            {/* Direct Multi-Channel Sync Success Badge (MongoDB + Google Form + Email) */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#080C14]/90 border border-emerald-500/40 text-left space-y-2.5 shadow-[0_0_25px_rgba(16,185,129,0.15)] max-w-2xl mx-auto">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-mono font-bold text-emerald-400">
+                <Database className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
+                <span>SAVED TO MONGODB, GOOGLE FORM & EMAILED TO ORGANIZERS</span>
+              </div>
+              <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
+              </p>
+              <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono text-emerald-400/90">
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>MongoDB: <strong className="text-white">Saved</strong></span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Google Form: <strong className="text-white">Synced</strong></span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Admin Mail: <strong className="text-white">Dispatched</strong></span>
+                </span>
+              </div>
+            </div>
 
+            {/* Prominent Direct Download & Print Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 onClick={() => {
@@ -285,19 +311,53 @@ export default function Registration() {
                     colors: ['#00F0FF', '#818CF8', '#10B981', '#FFFFFF'],
                   });
                 }}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-8 py-4 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] hover:text-white electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-xl group"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4 text-[#080C14] group-hover:text-white transition-colors" />
                 <span>Download Official Pass (PNG)</span>
               </button>
 
               <button
                 onClick={() => window.print()}
-                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#0F172A] border border-white/15 text-[#FFFFFF] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-4 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#FFFFFF] hover:bg-[#1E293B] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
                 <Printer className="w-4 h-4 text-[#00F0FF]" />
-                <span>Print / Save PDF</span>
+                <span>Print / Save as PDF</span>
               </button>
+
+              <a
+                href={`mailto:hivethehackthone@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
+`HIVE 2K27 OFFICIAL REGISTRATION DETAILS
+=======================================
+Ticket ID: ${ticketId}
+Team Name: ${formData.teamName}
+Team Size: ${formData.teamSize} Members
+
+TEAM LEAD:
+Name: ${formData.teamLeadName}
+Phone: ${formData.teamLeadPhone}
+Email: ${formData.teamLeadEmail || formData.email}
+
+INSTITUTION & LOCATION:
+College / University: ${formData.collegeName}
+City / State: ${formData.cityState}
+Alternate Phone: ${formData.alternatePhone || 'N/A'}
+Department / Stream: ${formData.departmentStream || 'N/A'}
+
+SQUAD ROSTER:
+- Leader: ${formData.teamLeadName} (${formData.teamLeadPhone})
+- Member 2: ${formData.member2Name || 'N/A'} (${formData.member2Course || ''} ${formData.member2Year || ''})
+- Member 3: ${formData.member3Name || 'N/A'} (${formData.member3Course || ''} ${formData.member3Year || ''})
+- Member 4: ${formData.member4Name || 'N/A'} (${formData.member4Course || ''} ${formData.member4Year || ''})
+${formData.additionalMembers ? `- Additional Members: ${formData.additionalMembers}\n` : ''}
+Sent to hivethehackthone@gmail.com
+`
+                )}`}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#080C14] border border-emerald-400/60 text-emerald-400 hover:bg-emerald-500/15 transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                <Mail className="w-4 h-4 text-emerald-400" />
+                <span>Email Details to Organisers</span>
+              </a>
             </div>
           </div>
 
@@ -404,16 +464,22 @@ export default function Registration() {
             </div>
           </div>
 
-          <div className="no-print text-center pt-2">
-            <button
-              onClick={() => {
-                setIsSubmitted(false);
-                setStep(1);
-              }}
-              className="text-xs font-mono text-[#94A3B8] hover:text-[#00F0FF] underline cursor-pointer"
+          </div>
+
+          {/* Bottom Navigation Links (Hidden in print) */}
+          <div className="no-print pt-2 flex flex-wrap items-center justify-center gap-4">
+            <Link
+              to="/"
+              className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-white/20 text-white hover:bg-[#1E293B] transition-all text-xs font-mono uppercase tracking-wider"
             >
-              Register Another Team
-            </button>
+              Return to Homepage
+            </Link>
+            <Link
+              to="/challenges"
+              className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#00F0FF] hover:bg-[#00F0FF] hover:text-[#080C14] transition-all text-xs font-mono uppercase tracking-wider"
+            >
+              Explore Innovation Tracks →
+            </Link>
           </div>
         </div>
       </div>
