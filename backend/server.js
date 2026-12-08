@@ -4,9 +4,15 @@ import registrationRoutes from "./routes/registrationRoutes.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
+<<<<<<< Updated upstream
 
 
 dotenv.config();
+=======
+import { ensureSafeUniqueIndexes } from "./models/Registration.js";
+import adminRoutes from "./routes/adminRoutes.js";
+dotenv.config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
+>>>>>>> Stashed changes
 
 const app = express();
 

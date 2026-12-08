@@ -20,9 +20,65 @@ import {
 import confetti from 'canvas-confetti';
 import CyberPassGenerator from '../components/CyberPassGenerator';
 import { generateAndDownloadPass } from '../utils/generatePassImage';
+<<<<<<< Updated upstream
 
 const GOOGLE_FORM_BASE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/viewform';
 const GOOGLE_FORM_ACTION_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/formResponse';
+=======
+import { HiveLogoMark, PashuVaaniIcon } from '../components/BrandMarks';
+import {
+  getStepForField,
+  formatAdditionalMembers,
+  getRosterMembers,
+  normalizeText,
+  validateStep1Fields,
+  validateStep2Fields,
+  validateStep3Fields,
+  validateStep4Fields,
+} from '../utils/registrationValidation';
+
+const IDEMPOTENCY_STORAGE_KEY = 'hive_registration_idempotency_key';
+const CONFIRMED_PASS_STORAGE_KEY = 'hive_confirmed_registration';
+
+function createIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `hive_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function getOrCreateIdempotencyKey() {
+  try {
+    const existing = sessionStorage.getItem(IDEMPOTENCY_STORAGE_KEY);
+    if (existing) return existing;
+    const created = createIdempotencyKey();
+    sessionStorage.setItem(IDEMPOTENCY_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return createIdempotencyKey();
+  }
+}
+
+const GOOGLE_FORM_BASE_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/viewform';
+const GOOGLE_FORM_ACTION_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/formResponse';
+
+const STEPS = [
+  { num: 1, title: 'Squad Identity', sub: 'Team name, lead & track' },
+  { num: 2, title: 'Campus & Stream', sub: 'College, city & department' },
+  { num: 3, title: 'Team Roster', sub: 'Members 2 to 6' },
+  { num: 4, title: 'Confirm & Mint', sub: 'Review & get your pass' },
+];
+
+const ROSTER_SLOTS = [
+  { key: '2', label: 'Member 2' },
+  { key: '3', label: 'Member 3' },
+  { key: '4', label: 'Member 4' },
+  { key: '5', label: 'Member 5' },
+  { key: '6', label: 'Member 6' },
+];
+>>>>>>> Stashed changes
 
 export default function Registration() {
   const [step, setStep] = useState(1);
@@ -50,6 +106,7 @@ export default function Registration() {
     departmentStream: 'Veterinary Science', // Veterinary Science, Engineering, Computer Science / IT, Biotechnology, Life Sciences
     referralSource: 'GADVASU', // College, Social Media, Friends, Faculty, PashuVaani, GADVASU
 
+<<<<<<< Updated upstream
     // Step 3: Team Roster
     member2Name: '',
     member2Course: '',
@@ -61,6 +118,24 @@ export default function Registration() {
     member4Course: '',
     member4Year: '',
     additionalMembers: '', // for 5th and 6th members
+=======
+      member2Name: '',
+      member2Course: '',
+      member2Year: '',
+      member3Name: '',
+      member3Course: '',
+      member3Year: '',
+      member4Name: '',
+      member4Course: '',
+      member4Year: '',
+      member5Name: '',
+      member5Course: '',
+      member5Year: '',
+      member6Name: '',
+      member6Course: '',
+      member6Year: '',
+      additionalMembers: '',
+>>>>>>> Stashed changes
 
     // Step 4: Confirmations
     detailsCorrect: 'Yes',
@@ -69,6 +144,7 @@ export default function Registration() {
   });
 
   const [errors, setErrors] = useState({});
+  const legacyAdditionalMembers = formatAdditionalMembers(formData);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -165,6 +241,60 @@ export default function Registration() {
     if (step > 1) setStep(step - 1);
   };
 
+<<<<<<< Updated upstream
+=======
+  const handleResetRegistration = () => {
+    try {
+      sessionStorage.removeItem(CONFIRMED_PASS_STORAGE_KEY);
+      const nextKey = createIdempotencyKey();
+      sessionStorage.setItem(IDEMPOTENCY_STORAGE_KEY, nextKey);
+      idempotencyKeyRef.current = nextKey;
+    } catch {
+      idempotencyKeyRef.current = createIdempotencyKey();
+    }
+    setFormData({
+      email: '',
+      teamName: '',
+      teamLeadName: '',
+      teamLeadPhone: '',
+      teamLeadEmail: '',
+      teamSize: '4',
+      challengeTrack: initialTrack,
+      collegeName: '',
+      cityState: '',
+      alternatePhone: '',
+      collegeType: 'Government',
+      departmentStream: 'Veterinary Science',
+      referralSource: 'GADVASU',
+      member2Name: '',
+      member2Course: '',
+      member2Year: '',
+      member3Name: '',
+      member3Course: '',
+      member3Year: '',
+      member4Name: '',
+      member4Course: '',
+      member4Year: '',
+      member5Name: '',
+      member5Course: '',
+      member5Year: '',
+      member6Name: '',
+      member6Course: '',
+      member6Year: '',
+      additionalMembers: '',
+      detailsCorrect: 'Yes',
+      agreeParticipate: 'Yes',
+      declarationAccepted: true,
+    });
+    setErrors({});
+    setSubmitError(null);
+    setTicketId('');
+    setSyncStatus({ emailSent: false, sheetSynced: false });
+    setIsSubmitted(false);
+    setStep(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+>>>>>>> Stashed changes
 
   const handleFinalSubmit = async (e) => {
 
@@ -172,8 +302,41 @@ export default function Registration() {
     if (!validateStep4()) return;
 
     setIsSubmitting(true);
+<<<<<<< Updated upstream
     const generatedId = `HIVE-2K27-${Math.floor(100000 + Math.random() * 900000)}`;
     setTicketId(generatedId);
+=======
+    setSubmitError(null);
+
+    const normalizedPayload = {
+      ...formData,
+      email: normalizeText(formData.email).toLowerCase(),
+      teamName: normalizeText(formData.teamName),
+      teamLeadName: normalizeText(formData.teamLeadName),
+      teamLeadPhone: normalizeText(formData.teamLeadPhone),
+      teamLeadEmail: normalizeText(formData.teamLeadEmail).toLowerCase(),
+      collegeName: normalizeText(formData.collegeName),
+      cityState: normalizeText(formData.cityState),
+      alternatePhone: normalizeText(formData.alternatePhone),
+      member2Name: normalizeText(formData.member2Name),
+      member2Course: normalizeText(formData.member2Course),
+      member2Year: normalizeText(formData.member2Year),
+      member3Name: normalizeText(formData.member3Name),
+      member3Course: normalizeText(formData.member3Course),
+      member3Year: normalizeText(formData.member3Year),
+      member4Name: normalizeText(formData.member4Name),
+      member4Course: normalizeText(formData.member4Course),
+      member4Year: normalizeText(formData.member4Year),
+      member5Name: normalizeText(formData.member5Name),
+      member5Course: normalizeText(formData.member5Course),
+      member5Year: normalizeText(formData.member5Year),
+      member6Name: normalizeText(formData.member6Name),
+      member6Course: normalizeText(formData.member6Course),
+      member6Year: normalizeText(formData.member6Year),
+      additionalMembers: legacyAdditionalMembers,
+      idempotencyKey: idempotencyKeyRef.current,
+    };
+>>>>>>> Stashed changes
 
     // 1. Submit directly to HIVE Backend (MongoDB + Google Form Relay + Email to hivethehackathon@gmail.com)
     let _backendSuccess = false;
@@ -354,6 +517,40 @@ export default function Registration() {
                 <Printer className="w-4 h-4 text-[#00F0FF]" />
                 <span>Print / Save as PDF</span>
               </button>
+<<<<<<< Updated upstream
+=======
+
+              <a
+                href={`mailto:hivethehackthone@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
+`HIVE 2K27 OFFICIAL REGISTRATION DETAILS
+=======================================
+Ticket ID: ${ticketId}
+Team Name: ${formData.teamName}
+Team Size: ${formData.teamSize} Members
+
+TEAM LEAD:
+Name: ${formData.teamLeadName}
+Phone: ${formData.teamLeadPhone}
+Email: ${formData.teamLeadEmail || formData.email}
+
+INSTITUTION & LOCATION:
+College / University: ${formData.collegeName}
+City / State: ${formData.cityState}
+Alternate Phone: ${formData.alternatePhone || 'N/A'}
+Department / Stream: ${formData.departmentStream || 'N/A'}
+
+SQUAD ROSTER:
+- Leader: ${formData.teamLeadName} (${formData.teamLeadPhone})
+${getRosterMembers(formData).map((member) => `- Member ${member.number}: ${member.name || 'N/A'} (${member.course} ${member.year})`).join('\n')}
+Sent to hivethehackthone@gmail.com
+`
+                )}`}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#080C14] border border-emerald-400/60 text-emerald-400 hover:bg-emerald-500/15 transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                <Mail className="w-4 h-4 text-emerald-400" />
+                <span>Email Details to Organisers</span>
+              </a>
+>>>>>>> Stashed changes
             </div>
           </div>
 
@@ -421,6 +618,7 @@ export default function Registration() {
                   </div>
                 </div>
 
+<<<<<<< Updated upstream
                 {/* Tags Row */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono">
                   <span className="px-3 py-1 rounded-lg bg-[#080C14] border border-[#00F0FF]/30 text-[#00F0FF] font-bold">
@@ -429,6 +627,24 @@ export default function Registration() {
                   <span className="px-3 py-1 rounded-lg bg-[#080C14] border border-[#818CF8]/30 text-[#818CF8] font-bold">
                     🩺 {formData.departmentStream || 'VETERINARY & ENGINEERING'}
                   </span>
+=======
+                <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-2 text-xs font-mono">
+                  <div className="text-[10px] text-[#818CF8] uppercase font-bold flex items-center justify-between">
+                    <span>Squad Roster ({formData.teamSize} Members)</span>
+                    <span className="text-[#00F0FF]">{formData.departmentStream}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#E2E8F0]">
+                    <div className="truncate">
+                      <strong className="text-[#00F0FF]">1.</strong> {formData.teamLeadName} (Lead)
+                    </div>
+                    {getRosterMembers(formData).map((member) => (
+                      <div key={member.number} className="truncate">
+                        <strong className="text-[#00F0FF]">{member.number}.</strong>{' '}
+                        {member.name} ({member.course}, {member.year})
+                      </div>
+                    ))}
+                  </div>
+>>>>>>> Stashed changes
                 </div>
               </div>
 
@@ -523,7 +739,7 @@ export default function Registration() {
         <input type="hidden" name="entry.405935015" value={formData.member4Name} />
         <input type="hidden" name="entry.211630648" value={formData.member4Course} />
         <input type="hidden" name="entry.2023611595" value={formData.member4Year} />
-        <input type="hidden" name="entry.1160661774" value={formData.additionalMembers || ''} />
+        <input type="hidden" name="entry.1160661774" value={legacyAdditionalMembers} />
         <input type="hidden" name="entry.1234486029" value={formData.collegeType} />
         <input type="hidden" name="entry.501653192" value={formData.departmentStream} />
         <input type="hidden" name="entry.31589602" value={formData.referralSource} />
@@ -949,6 +1165,7 @@ export default function Registration() {
                   </p>
                 </div>
 
+<<<<<<< Updated upstream
                 {/* Team Member 2 */}
                 <div className="p-4 rounded-2xl bg-[#080C14]/70 border border-[#818CF8]/20 space-y-3">
                   <div className="text-xs font-mono font-bold text-[#00F0FF] uppercase">
@@ -965,6 +1182,125 @@ export default function Registration() {
                         className="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#818CF8]/25 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
                       />
                       {errors.member2Name && <p className="text-red-400 text-[10px] mt-1">{errors.member2Name}</p>}
+=======
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Primary Email <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleChange}
+                            placeholder="team@gmail.com"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.email && <p className="text-rose-400 text-[11px] mt-1">{errors.email}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Team Lead Name <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="teamLeadName"
+                            value={formData.teamLeadName}
+                            onChange={handleChange}
+                            placeholder="Full Name"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadName && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadName}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Lead Email <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="email"
+                            name="teamLeadEmail"
+                            value={formData.teamLeadEmail}
+                            onChange={handleChange}
+                            placeholder="lead@university.edu"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadEmail && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadEmail}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Lead Mobile (10-digit) <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <input
+                            type="tel"
+                            name="teamLeadPhone"
+                            value={formData.teamLeadPhone}
+                            onChange={handleChange}
+                            maxLength={10}
+                            placeholder="98XXXXXXXX"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          />
+                          {errors.teamLeadPhone && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadPhone}</p>}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Mission Track
+                          </label>
+                          <select
+                            name="challengeTrack"
+                            value={formData.challengeTrack}
+                            onChange={handleChange}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                          >
+                            <option value="OPEN">Open / Decide Later</option>
+                            <option value="OPEN-PROPOSAL">Open Proposal</option>
+                            {PROBLEM_STATEMENTS.map((ps) => (
+                              <option key={ps.code} value={ps.code}>
+                                {ps.code} — {ps.title}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.challengeTrack && <p className="text-rose-400 text-[11px] mt-1">{errors.challengeTrack}</p>}
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1.5">
+                            Total Squad Members <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            {['4', '5', '6'].map((size) => (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() =>
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    teamSize: size,
+                                  }))
+                                }
+                                className={`py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                                  formData.teamSize === size
+                                    ? 'bg-[#00F0FF] text-[#080C14] font-black border-[#00F0FF]'
+                                    : 'bg-[#080C14] text-[#94A3B8] border-white/15 hover:border-[#00F0FF]/50'
+                                }`}
+                              >
+                                <span className="text-base font-black font-display">{size}</span>{' '}
+                                <span className="text-[10px] font-mono uppercase">Members</span>
+                              </button>
+                            ))}
+                          </div>
+                          {errors.teamSize && <p className="text-rose-400 text-[11px] mt-1">{errors.teamSize}</p>}
+                        </div>
+                      </div>
+                      {submitError && step === 1 && (
+                        <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                          <span>{submitError.message}</span>
+                        </div>
+                      )}
+>>>>>>> Stashed changes
                     </div>
                     <div>
                       <input
@@ -1107,6 +1443,7 @@ export default function Registration() {
                     onClick={handleNext}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs"
                   >
+<<<<<<< Updated upstream
                     <span>Proceed to Review & Submit</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -1135,6 +1472,75 @@ export default function Registration() {
                     <div>
                       <span className="text-[#818CF8] block text-[10px] font-mono">Team Name</span>
                       <strong className="text-white">{formData.teamName}</strong>
+=======
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold text-[#00F0FF] uppercase">
+                          Step 03 of 04
+                        </span>
+                        <h2 className="text-2xl font-black text-white font-display">
+                          Squad Roster (Members 2–6)
+                        </h2>
+                      </div>
+
+                      <div className="space-y-3">
+                        {ROSTER_SLOTS.map(({ key, label }) => {
+                          const required = Number(key) <= Number(formData.teamSize);
+                          return (
+                            <div key={key} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                              <div className="sm:col-span-2 pt-2 text-[11px] font-mono font-bold text-[#00F0FF]">
+                                {label}{required ? ' *' : ' (optional)'}
+                              </div>
+                              <div className="sm:col-span-4">
+                                <input
+                                  type="text"
+                                  name={`member${key}Name`}
+                                  value={formData[`member${key}Name`] || ''}
+                                  onChange={handleChange}
+                                  placeholder={`Full Name${required ? ' *' : ''}`}
+                                  aria-required={required}
+                                  className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                />
+                                {errors[`member${key}Name`] && (
+                                  <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Name`]}</p>
+                                )}
+                              </div>
+                              <div className="sm:col-span-4">
+                                <input
+                                  type="text"
+                                  name={`member${key}Course`}
+                                  value={formData[`member${key}Course`] || ''}
+                                  onChange={handleChange}
+                                  placeholder={`Course (BVSc / B.Tech)${required ? ' *' : ''}`}
+                                  aria-required={required}
+                                  className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                />
+                                {errors[`member${key}Course`] && (
+                                  <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Course`]}</p>
+                                )}
+                              </div>
+                              <div className="sm:col-span-2">
+                                <input
+                                  type="text"
+                                  name={`member${key}Year`}
+                                  value={formData[`member${key}Year`] || ''}
+                                  onChange={handleChange}
+                                  placeholder={`Year${required ? ' *' : ''}`}
+                                  aria-required={required}
+                                  className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                />
+                                {errors[`member${key}Year`] && (
+                                  <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Year`]}</p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {errors.additionalMembers && (
+                          <p className="text-rose-400 text-[10px] mt-0.5">{errors.additionalMembers}</p>
+                        )}
+                      </div>
+>>>>>>> Stashed changes
                     </div>
                     <div>
                       <span className="text-[#818CF8] block text-[10px] font-mono">Team Leader</span>

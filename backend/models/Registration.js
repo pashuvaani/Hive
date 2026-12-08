@@ -111,7 +111,86 @@ const registrationSchema = new mongoose.Schema(
     member4Course: { type: String, required: true, trim: true },
     member4Year: { type: String, required: true, trim: true },
 
-    // For 5th and 6th members
+    member5Name: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "5" || this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 2,
+        message: "Member name must contain at least 2 characters."
+      },
+      maxlength: 50
+    },
+    member5Course: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "5" || this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 2,
+        message: "Member course must contain at least 2 characters."
+      },
+      maxlength: 60
+    },
+    member5Year: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "5" || this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 1,
+        message: "Member year is required."
+      },
+      maxlength: 30
+    },
+    member6Name: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 2,
+        message: "Member name must contain at least 2 characters."
+      },
+      maxlength: 50
+    },
+    member6Course: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 2,
+        message: "Member course must contain at least 2 characters."
+      },
+      maxlength: 60
+    },
+    member6Year: {
+      type: String,
+      default: "",
+      trim: true,
+      required() {
+        return this.teamSize === "6";
+      },
+      validate: {
+        validator: value => !value || value.length >= 1,
+        message: "Member year is required."
+      },
+      maxlength: 30
+    },
+
+    // Kept for older clients and existing Google Sheets columns.
     additionalMembers: {
       type: String,
       default: ""
@@ -143,13 +222,53 @@ const registrationSchema = new mongoose.Schema(
     registrationStatus: {
       type: String,
       default: "submitted",
-      enum: ["submitted"]
+      enum: ["submitted", "cancelled"]
     },
 
     verificationStatus: {
       type: String,
       default: "pending",
       enum: ["pending", "verified"]
+    },
+
+    createdByAdmin: {
+      type: String,
+      trim: true
+    },
+
+    cancellationHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            action: {
+              type: String,
+              enum: ["cancelled", "restored"],
+              required: true
+            },
+            reason: {
+              type: String,
+              trim: true,
+              maxlength: 500
+            },
+            actedAt: {
+              type: Date,
+              required: true
+            },
+            adminEmail: {
+              type: String,
+              trim: true
+            }
+          },
+          { _id: false }
+        )
+      ],
+      default: []
+    },
+
+    // A persisted claim prevents duplicate Slack attempts for the same saved registration.
+    slackNotificationAttemptedAt: {
+      type: Date,
+      select: false
     }
   },
   {
