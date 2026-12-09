@@ -4,31 +4,249 @@ import nodemailer from "nodemailer";
 import { isDbConnected } from "../config/db.js";
 import { memoryRegistrations } from "../utils/memoryStore.js";
 import { sendRegistrationSlackNotification } from "../services/slackService.js";
+import {
+  validateRegistrationPayload,
+  normalizeEmail,
+  EMAIL_REGEX,
+  INDIAN_MOBILE_REGEX,
+} from "../utils/registrationValidation.js";
+
+export const checkRegistrationAvailability = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.query?.email);
+    const teamLeadEmail = normalizeEmail(req.query?.teamLeadEmail);
+    const teamLeadPhone = String(req.query?.teamLeadPhone ?? "").trim();
+    const alternatePhone = String(req.query?.alternatePhone ?? "").trim();
+
+    const conflicts = {};
+
+    const validEmail = email && EMAIL_REGEX.test(email) ? email : "";
+    const validLeadEmail =
+      teamLeadEmail && EMAIL_REGEX.test(teamLeadEmail) ? teamLeadEmail : "";
+    const validLeadPhone =
+      teamLeadPhone && INDIAN_MOBILE_REGEX.test(teamLeadPhone) ? teamLeadPhone : "";
+    const validAltPhone =
+      alternatePhone && INDIAN_MOBILE_REGEX.test(alternatePhone)
+        ? alternatePhone
+        : "";
+
+    if (!validEmail && !validLeadEmail && !validLeadPhone && !validAltPhone) {
+      return res.json({ success: true, available: true, conflicts });
+    }
+
+    const emailChecks = [...new Set([validEmail, validLeadEmail].filter(Boolean))];
+    const phoneChecks = [...new Set([validLeadPhone, validAltPhone].filter(Boolean))];
+
+    if (isDbConnected()) {
+      const orConditions = [];
+      if (emailChecks.length > 0) {
+        orConditions.push(
+          { normalizedTeamLeadEmail: { $in: emailChecks } },
+          { teamLeadEmail: { $in: emailChecks } },
+          { email: { $in: emailChecks } }
+        );
+      }
+      if (phoneChecks.length > 0) {
+        orConditions.push(
+          { teamLeadPhone: { $in: phoneChecks } },
+          { alternatePhone: { $in: phoneChecks } }
+        );
+      }
+
+      const matches = await Registration.find({ $or: orConditions })
+        .select("email teamLeadEmail normalizedTeamLeadEmail teamLeadPhone alternatePhone")
+        .lean();
+
+      const takenEmails = new Set();
+      const takenPhones = new Set();
+      for (const doc of matches) {
+        if (doc.email) takenEmails.add(String(doc.email).toLowerCase().trim());
+        if (doc.teamLeadEmail) takenEmails.add(String(doc.teamLeadEmail).toLowerCase().trim());
+        if (doc.normalizedTeamLeadEmail) {
+          takenEmails.add(String(doc.normalizedTeamLeadEmail).toLowerCase().trim());
+        }
+        if (doc.teamLeadPhone) takenPhones.add(String(doc.teamLeadPhone).trim());
+        if (doc.alternatePhone) takenPhones.add(String(doc.alternatePhone).trim());
+      }
+
+      if (validEmail && takenEmails.has(validEmail)) {
+        conflicts.email = "This email is already registered.";
+      }
+      if (validLeadEmail && takenEmails.has(validLeadEmail)) {
+        conflicts.teamLeadEmail = "This team lead email is already registered.";
+      }
+      if (validLeadPhone && takenPhones.has(validLeadPhone)) {
+        conflicts.teamLeadPhone = "This mobile number is already registered.";
+      }
+      if (validAltPhone && takenPhones.has(validAltPhone)) {
+        conflicts.alternatePhone = "This alternate mobile number is already registered.";
+      }
+    } else {
+      const takenEmails = new Set();
+      const takenPhones = new Set();
+      for (const rec of memoryRegistrations) {
+        if (rec.email) takenEmails.add(String(rec.email).toLowerCase().trim());
+        if (rec.teamLeadEmail) takenEmails.add(String(rec.teamLeadEmail).toLowerCase().trim());
+        if (rec.normalizedTeamLeadEmail) {
+          takenEmails.add(String(rec.normalizedTeamLeadEmail).toLowerCase().trim());
+        }
+        if (rec.teamLeadPhone) takenPhones.add(String(rec.teamLeadPhone).trim());
+        if (rec.alternatePhone) takenPhones.add(String(rec.alternatePhone).trim());
+      }
+
+      if (validEmail && takenEmails.has(validEmail)) {
+        conflicts.email = "This email is already registered.";
+      }
+      if (validLeadEmail && takenEmails.has(validLeadEmail)) {
+        conflicts.teamLeadEmail = "This team lead email is already registered.";
+      }
+      if (validLeadPhone && takenPhones.has(validLeadPhone)) {
+        conflicts.teamLeadPhone = "This mobile number is already registered.";
+      }
+      if (validAltPhone && takenPhones.has(validAltPhone)) {
+        conflicts.alternatePhone = "This alternate mobile number is already registered.";
+      }
+    }
+
+    return res.json({
+      success: true,
+      available: Object.keys(conflicts).length === 0,
+      conflicts,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify registration availability.",
+      error: error.message,
+    });
+  }
+};
 
 export const createRegistration = async (req, res) => {
   try {
-    const teamLeadEmail = req.body.teamLeadEmail?.toLowerCase().trim();
+    // 0. Validate & normalize input on backend
+    const validation = validateRegistrationPayload(req.body || {});
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.firstError || "Please check all required registration fields.",
+        errors: validation.errors
+      });
+    }
+
+    const cleanData = validation.data;
+    const teamLeadEmail = cleanData.teamLeadEmail;
+    const duplicateOr = [
+      { normalizedTeamLeadEmail: cleanData.normalizedTeamLeadEmail },
+      { teamLeadEmail },
+      { email: cleanData.email },
+      { teamLeadPhone: cleanData.teamLeadPhone },
+      { alternatePhone: cleanData.teamLeadPhone },
+      { teamLeadPhone: cleanData.alternatePhone },
+      { alternatePhone: cleanData.alternatePhone },
+    ];
 
     if (isDbConnected()) {
-      // 1. Check duplicate team leader email
+      // 1. Check duplicate team leader email or mobile in MongoDB
       const existingRegistration = await Registration.findOne({
-        teamLeadEmail
+        $or: duplicateOr
       });
 
       if (existingRegistration) {
+        const existingEmails = new Set(
+          [
+            existingRegistration.normalizedTeamLeadEmail,
+            existingRegistration.teamLeadEmail,
+            existingRegistration.email,
+          ]
+            .filter(Boolean)
+            .map((v) => String(v).toLowerCase().trim())
+        );
+        const existingPhones = new Set(
+          [existingRegistration.teamLeadPhone, existingRegistration.alternatePhone]
+            .filter(Boolean)
+            .map((v) => String(v).trim())
+        );
+
+        if (existingEmails.has(cleanData.normalizedTeamLeadEmail)) {
+          return res.status(409).json({
+            success: false,
+            field: "teamLeadEmail",
+            message: "This team lead email is already registered."
+          });
+        }
+        if (existingEmails.has(cleanData.email)) {
+          return res.status(409).json({
+            success: false,
+            field: "email",
+            message: "This email is already registered."
+          });
+        }
+        if (existingPhones.has(cleanData.teamLeadPhone)) {
+          return res.status(409).json({
+            success: false,
+            field: "teamLeadPhone",
+            message: "This mobile number is already registered."
+          });
+        }
+        if (existingPhones.has(cleanData.alternatePhone)) {
+          return res.status(409).json({
+            success: false,
+            field: "alternatePhone",
+            message: "This alternate mobile number is already registered."
+          });
+        }
+
         return res.status(409).json({
           success: false,
-          message: "This email is already registered."
+          field: "teamLeadEmail",
+          message: "This team lead email is already registered."
         });
       }
     } else {
-      const existingMem = memoryRegistrations.find(
-        (r) => r.teamLeadEmail?.toLowerCase() === teamLeadEmail
-      );
+      const existingMem = memoryRegistrations.find((r) => {
+        const memLead = (r.normalizedTeamLeadEmail || r.teamLeadEmail)?.toLowerCase().trim();
+        const memEmail = r.email?.toLowerCase().trim();
+        const memPhones = [r.teamLeadPhone, r.alternatePhone].filter(Boolean).map((p) => String(p).trim());
+        return (
+          memLead === cleanData.normalizedTeamLeadEmail ||
+          memEmail === cleanData.email ||
+          memPhones.includes(cleanData.teamLeadPhone) ||
+          memPhones.includes(cleanData.alternatePhone)
+        );
+      });
       if (existingMem) {
+        const memPhones = [existingMem.teamLeadPhone, existingMem.alternatePhone]
+          .filter(Boolean)
+          .map((p) => String(p).trim());
+        if (
+          (existingMem.normalizedTeamLeadEmail || existingMem.teamLeadEmail)?.toLowerCase().trim() ===
+          cleanData.normalizedTeamLeadEmail
+        ) {
+          return res.status(409).json({
+            success: false,
+            field: "teamLeadEmail",
+            message: "This team lead email is already registered."
+          });
+        }
+        if (existingMem.email?.toLowerCase().trim() === cleanData.email) {
+          return res.status(409).json({
+            success: false,
+            field: "email",
+            message: "This email is already registered."
+          });
+        }
+        if (memPhones.includes(cleanData.teamLeadPhone)) {
+          return res.status(409).json({
+            success: false,
+            field: "teamLeadPhone",
+            message: "This mobile number is already registered."
+          });
+        }
         return res.status(409).json({
           success: false,
-          message: "This email is already registered."
+          field: "alternatePhone",
+          message: "This alternate mobile number is already registered."
         });
       }
     }
@@ -38,13 +256,12 @@ export const createRegistration = async (req, res) => {
       .toString("hex")
       .toUpperCase()}`;
 
-    // 3. Save registration in MongoDB (or fallback store if DB offline)
+    // 3. Save normalized registration in MongoDB (or fallback store if DB offline)
     let registration;
     if (isDbConnected()) {
       const created = await Registration.create({
-        ...req.body,
+        ...cleanData,
         ticketId,
-        normalizedTeamName: req.body.teamName?.trim().toLowerCase(),
         registrationStatus: "submitted",
         verificationStatus: "pending"
       });
@@ -52,9 +269,8 @@ export const createRegistration = async (req, res) => {
     } else {
       registration = {
         _id: randomBytes(12).toString("hex"),
-        ...req.body,
+        ...cleanData,
         ticketId,
-        normalizedTeamName: req.body.teamName?.trim().toLowerCase(),
         registrationStatus: "submitted",
         verificationStatus: "pending",
         createdAt: new Date().toISOString(),
@@ -197,9 +413,15 @@ HIVE 2K27 Registration System
     }
 
     if (error.code === 11000) {
+      const dupField = Object.keys(error.keyPattern || {})[0] || "";
+      const isEmailDup =
+        dupField.toLowerCase().includes("email") ||
+        String(error.message || "").toLowerCase().includes("email");
       return res.status(409).json({
         success: false,
-        message: "Duplicate registration detected."
+        message: isEmailDup
+          ? "This team lead email is already registered."
+          : "Duplicate registration detected."
       });
     }
 

@@ -25,7 +25,12 @@ const INITIAL_FORM = {
   member4Name: '',
   member4Course: '',
   member4Year: '',
-  additionalMembers: '',
+  member5Name: '',
+  member5Course: '',
+  member5Year: '',
+  member6Name: '',
+  member6Course: '',
+  member6Year: '',
   verificationStatus: 'pending',
 };
 
@@ -222,10 +227,15 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
               className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-3"
               style={{ color: '#4F46E5' }}
             >
-              Team Members (2 to 4 + Additional)
+              Team Members (2 to {form.teamSize})
             </h3>
             <div className="space-y-2.5">
-              {[2, 3, 4].map((num) => (
+              {(form.teamSize === '6'
+                ? [2, 3, 4, 5, 6]
+                : form.teamSize === '5'
+                ? [2, 3, 4, 5]
+                : [2, 3, 4]
+              ).map((num) => (
                 <div key={num} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <input
                     name={`member${num}Name`}
@@ -250,15 +260,6 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
                   />
                 </div>
               ))}
-              {(form.teamSize === '5' || form.teamSize === '6') && (
-                <input
-                  name="additionalMembers"
-                  value={form.additionalMembers}
-                  onChange={handleChange}
-                  placeholder="Member 5 & 6 details (Name, Course, Year)"
-                  className={inputCls}
-                />
-              )}
             </div>
           </div>
 

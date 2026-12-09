@@ -34,14 +34,26 @@ const field = (label, value) => ({
   text: `*${label}*\n${formatValue(value)}`
 });
 
-const formatRosterText = (registration) =>
-  [
+const formatRosterText = (registration) => {
+  const lines = [
     `Team Leader: ${formatValue(registration.teamLeadName)}`,
     `Member 2: ${formatValue(registration.member2Name)} — ${formatValue(registration.member2Course)}, ${formatValue(registration.member2Year)}`,
     `Member 3: ${formatValue(registration.member3Name)} — ${formatValue(registration.member3Course)}, ${formatValue(registration.member3Year)}`,
     `Member 4: ${formatValue(registration.member4Name)} — ${formatValue(registration.member4Course)}, ${formatValue(registration.member4Year)}`,
-    `Additional Members: ${formatValue(registration.additionalMembers)}`
-  ].join("\n");
+  ];
+  if (registration.member5Name || Number(registration.teamSize) >= 5) {
+    lines.push(
+      `Member 5: ${formatValue(registration.member5Name)} — ${formatValue(registration.member5Course)}, ${formatValue(registration.member5Year)}`
+    );
+  }
+  if (registration.member6Name || Number(registration.teamSize) >= 6) {
+    lines.push(
+      `Member 6: ${formatValue(registration.member6Name)} — ${formatValue(registration.member6Course)}, ${formatValue(registration.member6Year)}`
+    );
+  }
+  lines.push(`Additional Members: ${formatValue(registration.additionalMembers)}`);
+  return lines.join("\n");
+};
 
 const buildRegistrationBlocks = (registration) => {
   const roster = formatRosterText(registration);

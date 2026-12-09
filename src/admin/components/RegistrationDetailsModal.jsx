@@ -62,6 +62,20 @@ export default function RegistrationDetailsModal({
     { label: 'MEMBER 4 FULL NAME', value: registration.member4Name },
     { label: 'MEMBER 4 COURSE', value: registration.member4Course },
     { label: 'MEMBER 4 YEAR', value: registration.member4Year },
+    ...(Number(registration.teamSize) >= 5 || registration.member5Name
+      ? [
+          { label: 'MEMBER 5 FULL NAME', value: registration.member5Name },
+          { label: 'MEMBER 5 COURSE', value: registration.member5Course },
+          { label: 'MEMBER 5 YEAR', value: registration.member5Year },
+        ]
+      : []),
+    ...(Number(registration.teamSize) >= 6 || registration.member6Name
+      ? [
+          { label: 'MEMBER 6 FULL NAME', value: registration.member6Name },
+          { label: 'MEMBER 6 COURSE', value: registration.member6Course },
+          { label: 'MEMBER 6 YEAR', value: registration.member6Year },
+        ]
+      : []),
   ];
 
   return (

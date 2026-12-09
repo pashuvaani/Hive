@@ -472,7 +472,24 @@ export const createAdminRegistration = async (req, res) => {
       member4Name: body.member4Name?.trim() || "Member 4",
       member4Course: body.member4Course?.trim() || "B.V.Sc / B.Tech",
       member4Year: body.member4Year?.trim() || "1",
-      additionalMembers: body.additionalMembers?.trim() || "",
+      member5Name: body.member5Name?.trim() || "",
+      member5Course: body.member5Course?.trim() || "",
+      member5Year: body.member5Year?.trim() || "",
+      member6Name: body.member6Name?.trim() || "",
+      member6Course: body.member6Course?.trim() || "",
+      member6Year: body.member6Year?.trim() || "",
+      additionalMembers:
+        body.additionalMembers?.trim() ||
+        [
+          body.member5Name?.trim()
+            ? `Member 5: ${body.member5Name.trim()} (${body.member5Course?.trim() || "-"}, ${body.member5Year?.trim() || "-"})`
+            : "",
+          body.member6Name?.trim()
+            ? `Member 6: ${body.member6Name.trim()} (${body.member6Course?.trim() || "-"}, ${body.member6Year?.trim() || "-"})`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" | "),
       detailsCorrect: "Yes",
       agreeParticipate: "Yes",
       declarationAccepted: true,
@@ -773,6 +790,12 @@ export const exportRegistrationsExcel = async (req, res) => {
       "Member 4 Name": rec.member4Name || "",
       "Member 4 Course": rec.member4Course || "",
       "Member 4 Year": rec.member4Year || "",
+      "Member 5 Name": rec.member5Name || "",
+      "Member 5 Course": rec.member5Course || "",
+      "Member 5 Year": rec.member5Year || "",
+      "Member 6 Name": rec.member6Name || "",
+      "Member 6 Course": rec.member6Course || "",
+      "Member 6 Year": rec.member6Year || "",
       "Additional Members (5 & 6)": rec.additionalMembers || "",
       "Verification Status": (rec.verificationStatus || "pending").toUpperCase(),
       "Registration Status": (rec.registrationStatus || "submitted").toUpperCase(),
