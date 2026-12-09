@@ -1,3 +1,4 @@
+// Shared frontend rules: 10-digit Indian mobile (starts with 6-9), valid email, and letters/spaces for names
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PERSONAL_NAME_REGEX = /^[A-Za-z\s]+$/;
@@ -14,6 +15,7 @@ export function normalizeEmail(value) {
   return cleanText(value).toLowerCase();
 }
 
+// Every team and member name must be at least 2 characters; personal names allow letters and spaces only
 export function validateTeamName(value) {
   const cleaned = cleanText(value);
   if (!cleaned) return 'Team name is required';
@@ -102,6 +104,7 @@ export function validateStep2Data(formData) {
 export function validateStep3Data(formData) {
   const errs = {};
   const keys = getActiveMemberKeys(formData.teamSize);
+  // Track entered names in lowercase so the same person cannot be added twice in one squad
   const seenNames = new Map();
 
   const leadNormalized = normalizePersonalName(formData.teamLeadName);

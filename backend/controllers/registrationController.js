@@ -11,6 +11,7 @@ import {
   INDIAN_MOBILE_REGEX,
 } from "../utils/registrationValidation.js";
 
+// Live check endpoint used by the registration form to warn early if an email or phone is already registered
 export const checkRegistrationAvailability = async (req, res) => {
   try {
     const email = normalizeEmail(req.query?.email);

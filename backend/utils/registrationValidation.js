@@ -1,3 +1,4 @@
+// Shared backend validation rules matching the frontend registration form
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PERSONAL_NAME_REGEX = /^[A-Za-z\s]+$/;
@@ -42,6 +43,7 @@ export function getActiveMemberKeys(teamSize) {
   return ["2", "3", "4"];
 }
 
+// Clean and standardize incoming registration fields before validation and saving
 export function normalizeRegistrationPayload(raw = {}) {
   const teamSize = String(raw.teamSize ?? "4").trim();
   const includeM5 = teamSize === "5" || teamSize === "6";
@@ -110,6 +112,7 @@ export function normalizeRegistrationPayload(raw = {}) {
   };
 }
 
+// Enforce minimum 2-character names, valid emails/phones, and no duplicate members inside a team
 export function validateRegistrationPayload(raw = {}) {
   const data = normalizeRegistrationPayload(raw);
   const errors = {};

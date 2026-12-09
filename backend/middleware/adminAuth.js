@@ -17,6 +17,7 @@ function base64UrlDecode(input) {
   return Buffer.from(padded, "base64").toString("utf8");
 }
 
+// Create a signed HS256 JWT token for an authenticated admin session
 export function signAdminToken(payload, expiresInSeconds = 60 * 60 * 24) {
   const header = base64UrlEncode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const now = Math.floor(Date.now() / 1000);
@@ -68,6 +69,7 @@ export function verifyAdminToken(token) {
   }
 }
 
+// Middleware that protects all admin routes using Bearer token or query token (for Excel export)
 export function requireAdminAuth(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const queryToken = req.query?.token;

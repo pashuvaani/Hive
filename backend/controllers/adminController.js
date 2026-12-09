@@ -430,6 +430,7 @@ export const listRegistrations = async (req, res) => {
   }
 };
 
+// Allow the Admin Portal to register a team directly with duplicate email protection
 export const createAdminRegistration = async (req, res) => {
   try {
     const body = req.body || {};
@@ -636,6 +637,7 @@ export const updateVerificationStatus = async (req, res) => {
   }
 };
 
+// Soft-cancel a registration while keeping its record so it can be viewed or restored later
 export const cancelRegistration = async (req, res) => {
   try {
     const { id } = req.params;
@@ -694,6 +696,7 @@ export const cancelRegistration = async (req, res) => {
   }
 };
 
+// Restore a previously cancelled registration back to submitted status
 export const restoreRegistration = async (req, res) => {
   try {
     const { id } = req.params;

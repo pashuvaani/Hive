@@ -24,6 +24,7 @@ function ScrollToTop() {
   return null;
 }
 
+// Keep ThemeProvider and Router at the top so both public pages and /admin pages share routing and theme context.
 export default function App() {
   return (
     <ThemeProvider>
@@ -36,6 +37,7 @@ export default function App() {
 
 function AppShell() {
   const location = useLocation();
+  // Admin routes use their own portal layout without the public navbar, footer, intro loader, or music.
   const isAdminRoute = location.pathname.startsWith('/admin');
 
   // phase: 'loading' → 'exiting' → 'done'
@@ -148,6 +150,7 @@ function AppShell() {
     setTimeout(() => setPhase('done'), 650);
   }, []);
 
+  // Render the standalone Admin Portal routes when visiting /admin/*
   if (isAdminRoute) {
     return (
       <>

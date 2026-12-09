@@ -46,6 +46,7 @@ const STEPS = [
   { num: 4, title: 'Confirm & Mint', sub: 'Review & get your pass' },
 ];
 
+// Build the roster list dynamically based on team size (4, 5, or 6 members)
 const getRosterSlots = (teamSize) => {
   const slots = [
     { key: '2', label: 'Member 2' },
@@ -123,6 +124,7 @@ export default function Registration() {
     slackSent: false,
   });
 
+  // Ask the backend if any entered email or mobile number is already registered
   const checkFieldsAvailability = useCallback(async (fieldsToCheck) => {
     const params = new URLSearchParams();
     const checkedKeys = [];
@@ -496,6 +498,10 @@ export default function Registration() {
     }, 850);
   };
 
+  // Show Member 5 & 6 summary on the printable pass and mailto link as well
+  const additionalMembersSummary =
+    formData.additionalMembers || computedAdditionalMembers;
+
   if (isSubmitted) {
     return (
       <div className="min-h-screen py-10 lg:py-16 px-4 sm:px-6 lg:px-8 cyber-bg flex items-center justify-center overflow-x-hidden">
@@ -588,7 +594,7 @@ SQUAD ROSTER:
 - Member 2: ${formData.member2Name || 'N/A'} (${formData.member2Course || ''} ${formData.member2Year || ''})
 - Member 3: ${formData.member3Name || 'N/A'} (${formData.member3Course || ''} ${formData.member3Year || ''})
 - Member 4: ${formData.member4Name || 'N/A'} (${formData.member4Course || ''} ${formData.member4Year || ''})
-${formData.additionalMembers ? `- Additional Members: ${formData.additionalMembers}\n` : ''}
+${additionalMembersSummary ? `- Additional Members: ${additionalMembersSummary}\n` : ''}
 Sent to hivethehackthone@gmail.com
 `
                 )}`}
@@ -674,9 +680,9 @@ Sent to hivethehackthone@gmail.com
                     <div className="truncate">
                       <strong className="text-[#00F0FF]">4.</strong> {formData.member4Name} ({formData.member4Course})
                     </div>
-                    {formData.additionalMembers && (
+                    {additionalMembersSummary && (
                       <div className="sm:col-span-2 text-[#CBD5E1] pt-1 border-t border-white/10">
-                        <strong className="text-[#00F0FF]">+ Additional:</strong> {formData.additionalMembers}
+                        <strong className="text-[#00F0FF]">+ Additional:</strong> {additionalMembersSummary}
                       </div>
                     )}
                   </div>
