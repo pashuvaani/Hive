@@ -1,747 +1,620 @@
-
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
-import ExcelJS from "exceljs";
+import * as XLSX from "xlsx";
 import Registration from "../models/Registration.js";
+import { isDbConnected } from "../config/db.js";
+import { memoryRegistrations } from "../utils/memoryStore.js";
+import { signAdminToken } from "../middleware/adminAuth.js";
 import {
-  getAdditionalRegistrationMembers,
-  validateAndNormalizeRegistration
-} from "../utils/registrationValidation.js";
-import {
-  generateTicketId,
-  syncRegistrationToGoogleSheets
-} from "./registrationController.js";
-import { notifySlackOnce } from "../services/slackNotification.js";
+  sendRegistrationSlackNotification,
+  sendCancellationSlackNotification,
+} from "../services/slackService.js";
 
-const ADMIN_COOKIE_NAME = "hive_admin_token";
-const IST_OFFSET_MS = 330 * 60 * 1000;
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
-const MAX_ANALYTICS_DAYS = 366;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-function getIstDateString(date) {
-  const istDate = new Date(date.getTime() + IST_OFFSET_MS);
-  return [
-    istDate.getUTCFullYear(),
-    String(istDate.getUTCMonth() + 1).padStart(2, "0"),
-    String(istDate.getUTCDate()).padStart(2, "0")
-  ].join("-");
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function getAdminEmail() {
+  return (process.env.ADMIN_EMAIL || "hivethehackathon@gmail.com").trim().toLowerCase();
 }
 
-function getIstDayStart(date) {
-  const istDate = new Date(date.getTime() + IST_OFFSET_MS);
-  return new Date(
-    Date.UTC(
-      istDate.getUTCFullYear(),
-      istDate.getUTCMonth(),
-      istDate.getUTCDate()
-    ) - IST_OFFSET_MS
-  );
-}
-
-function parseIstDate(value, label) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return { error: `${label} must use YYYY-MM-DD format.` };
+async function verifyAdminPassword(candidatePassword) {
+  const hash = process.env.ADMIN_PASSWORD_HASH?.trim();
+  if (hash) {
+    return bcrypt.compare(candidatePassword, hash);
   }
+  const plain = process.env.ADMIN_PASSWORD || "hive123";
+  return candidatePassword === plain;
+}
 
-  const [year, month, day] = value.split("-").map(Number);
-  const calendarDate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    calendarDate.getUTCFullYear() !== year ||
-    calendarDate.getUTCMonth() !== month - 1 ||
-    calendarDate.getUTCDate() !== day
-  ) {
-    return { error: `${label} is not a valid date.` };
+// Format a Date into YYYY-MM-DD in India Standard Time (+05:30)
+function toIstDateKey(dateInput) {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  const ist = new Date(d.getTime() + IST_OFFSET_MS);
+  return ist.toISOString().slice(0, 10);
+}
+
+// Convert YYYY-MM-DD (IST) start/end into UTC Date boundaries
+function istDateRangeToUtc(fromStr, toStr) {
+  const range = {};
+  if (fromStr) {
+    const startUtc = new Date(`${fromStr}T00:00:00.000+05:30`);
+    if (!Number.isNaN(startUtc.getTime())) range.$gte = startUtc;
   }
-
-  return {
-    value,
-    start: new Date(`${value}T00:00:00.000+05:30`)
-  };
-}
-
-function resolveDateRange(query, defaultDays = 0) {
-  let from = query.from || "";
-  let to = query.to || "";
-
-  if (!from && !to && defaultDays > 0) {
-    to = getIstDateString(new Date());
-    const fromDate = new Date(`${to}T00:00:00.000+05:30`);
-    fromDate.setTime(fromDate.getTime() - (defaultDays - 1) * DAY_IN_MS);
-    from = getIstDateString(fromDate);
-  } else if (defaultDays > 0 && !from) {
-    from = to;
-  } else if (defaultDays > 0 && !to) {
-    to = from;
+  if (toStr) {
+    const endUtc = new Date(`${toStr}T23:59:59.999+05:30`);
+    if (!Number.isNaN(endUtc.getTime())) range.$lte = endUtc;
   }
-
-  const parsedFrom = from ? parseIstDate(from, "From date") : null;
-  const parsedTo = to ? parseIstDate(to, "To date") : null;
-  if (parsedFrom?.error) return { error: parsedFrom.error };
-  if (parsedTo?.error) return { error: parsedTo.error };
-
-  if (parsedFrom && parsedTo && parsedFrom.value > parsedTo.value) {
-    return { error: "From date cannot be after to date." };
-  }
-
-  const endExclusive = parsedTo
-    ? new Date(parsedTo.start.getTime() + DAY_IN_MS)
-    : null;
-
-  return {
-    from: parsedFrom?.value || "",
-    to: parsedTo?.value || "",
-    start: parsedFrom?.start || null,
-    endExclusive
-  };
+  return Object.keys(range).length > 0 ? range : null;
 }
 
-function addDateRangeFilter(filter, range) {
-  if (!range.start && !range.endExclusive) return;
-  filter.createdAt = {};
-  if (range.start) filter.createdAt.$gte = range.start;
-  if (range.endExclusive) filter.createdAt.$lt = range.endExclusive;
+function formatDayLabel(dateKey) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 }
 
-function validateCancellationReason(body) {
-  const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
-  if (reason.length < 3 || reason.length > 500) {
-    return {
-      error: "Cancellation reason must be between 3 and 500 characters."
-    };
-  }
-  return { reason };
-}
-
-function adminEmail(req) {
-  return typeof req.admin?.email === "string" ? req.admin.email : "admin";
-}
-
-function formatIstDateTime(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", {
+function formatIstDateTime(dateInput) {
+  if (!dateInput) return "";
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short"
-  }).format(date);
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
-function getLatestCancellation(registration) {
-  return [...(registration.cancellationHistory || [])]
-    .reverse()
-    .find(event => event.action === "cancelled");
+function buildFilterMatch({ q, verificationStatus, registrationStatus, from, to }) {
+  const conditions = [];
+
+  if (q && q.trim()) {
+    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    conditions.push({
+      $or: [
+        { ticketId: regex },
+        { teamName: regex },
+        { teamLeadName: regex },
+        { teamLeadEmail: regex },
+        { email: regex },
+        { teamLeadPhone: regex },
+        { collegeName: regex },
+        { cityState: regex },
+      ],
+    });
+  }
+
+  if (verificationStatus && verificationStatus !== "all") {
+    if (verificationStatus === "pending") {
+      conditions.push({
+        $or: [
+          { verificationStatus: "pending" },
+          { verificationStatus: { $exists: false } },
+        ],
+      });
+    } else {
+      conditions.push({ verificationStatus });
+    }
+  }
+
+  if (registrationStatus && registrationStatus !== "all") {
+    if (registrationStatus === "active" || registrationStatus === "submitted") {
+      conditions.push({
+        $or: [
+          { registrationStatus: "submitted" },
+          { registrationStatus: { $exists: false } },
+        ],
+      });
+    } else {
+      conditions.push({ registrationStatus });
+    }
+  }
+
+  const createdRange = istDateRangeToUtc(from, to);
+  if (createdRange) {
+    conditions.push({ createdAt: createdRange });
+  }
+
+  if (conditions.length === 0) return {};
+  if (conditions.length === 1) return conditions[0];
+  return { $and: conditions };
 }
 
-function buildRegistrationMembers(registration) {
-  const members = [
-    `Leader: ${registration.teamLeadName || ""} (course/year not collected)`,
-    ...["2", "3", "4"].map(number =>
-      `Member ${number}: ${registration[`member${number}Name`] || ""}, ${registration[`member${number}Course`] || ""}, ${registration[`member${number}Year`] || ""}`
-    ),
-    ...getAdditionalRegistrationMembers(registration).map(member =>
-      `Member ${member.number}: ${member.name}, ${member.course}, ${member.year}`
-    )
-  ];
-  return members.join("\n");
+function filterMemoryRecords(records, { q, verificationStatus, registrationStatus, from, to }) {
+  const range = istDateRangeToUtc(from, to);
+  const search = (q || "").trim().toLowerCase();
+
+  return records
+    .filter((rec) => {
+      if (search) {
+        const haystack = [
+          rec.ticketId,
+          rec.teamName,
+          rec.teamLeadName,
+          rec.teamLeadEmail,
+          rec.email,
+          rec.teamLeadPhone,
+          rec.collegeName,
+          rec.cityState,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+
+      if (verificationStatus && verificationStatus !== "all") {
+        if ((rec.verificationStatus || "pending") !== verificationStatus) return false;
+      }
+
+      const status = rec.registrationStatus || "submitted";
+      if (registrationStatus && registrationStatus !== "all") {
+        if (registrationStatus === "active" || registrationStatus === "submitted") {
+          if (status !== "submitted") return false;
+        } else if (status !== registrationStatus) {
+          return false;
+        }
+      }
+
+      if (range) {
+        const created = new Date(rec.createdAt);
+        if (range.$gte && created < range.$gte) return false;
+        if (range.$lte && created > range.$lte) return false;
+      }
+
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
-function getCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 8 * 60 * 60 * 1000
-  };
+async function fetchRecordsForQuery(filters) {
+  if (isDbConnected()) {
+    const query = buildFilterMatch(filters);
+    return Registration.find(query).sort({ createdAt: -1 }).lean();
+  }
+  return filterMemoryRecords(memoryRegistrations, filters);
 }
-
-// ==========================================
-// 1. ADMIN LOGIN
-// ==========================================
 
 export const adminLogin = async (req, res) => {
   try {
-    const { email, password } = req.body || {};
+    const { email = "", password = "" } = req.body || {};
+    const adminEmail = getAdminEmail();
+    const passwordMatches =
+      email.trim().toLowerCase() === adminEmail &&
+      (await verifyAdminPassword(password));
 
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      !email.trim() ||
-      !password
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required."
-      });
-    }
-
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!adminEmail || !adminPasswordHash || !jwtSecret) {
-      return res.status(500).json({
-        success: false,
-        message: "Admin authentication is not configured."
-      });
-    }
-
-    const isEmailValid = email.trim().toLowerCase() === adminEmail;
-    const isPasswordValid = await bcrypt.compare(
-      password,
-      adminPasswordHash
-    );
-
-    if (!isEmailValid || !isPasswordValid) {
+    if (!passwordMatches) {
       return res.status(401).json({
         success: false,
-        message: "Invalid admin email or password."
+        message: "Invalid admin email or password.",
       });
     }
 
-    const token = jwt.sign(
-      { role: "admin", email: adminEmail },
-      jwtSecret,
-      { expiresIn: "8h" }
-    );
-
-    res.cookie(ADMIN_COOKIE_NAME, token, getCookieOptions());
-
-    return res.status(200).json({
-      success: true,
-      message: "Admin login successful.",
-      admin: {
-        email: adminEmail,
-        role: "admin"
-      },
-      token
+    const token = signAdminToken({
+      email: adminEmail,
+      role: "admin",
+      displayName: "HIVE admin",
     });
 
+    return res.json({
+      success: true,
+      token,
+      admin: {
+        email: adminEmail,
+        role: "HIVE admin",
+      },
+    });
   } catch (error) {
-    console.error("Admin login error:", error.message);
-
     return res.status(500).json({
       success: false,
-      message: "Unable to process admin login."
+      message: "Login failed.",
+      error: error.message,
     });
   }
 };
 
-
-// ==========================================
-// 2. ADMIN LOGOUT
-// ==========================================
-
-export const adminLogout = (req, res) => {
-  res.clearCookie(ADMIN_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/"
-  });
-
-  return res.status(200).json({
+export const adminMe = async (req, res) => {
+  return res.json({
     success: true,
-    message: "Logged out successfully."
+    admin: {
+      email: req.admin.email,
+      role: req.admin.displayName || "HIVE admin",
+    },
+    database: {
+      connected: isDbConnected(),
+    },
   });
 };
 
-
-// ==========================================
-// 3. DASHBOARD STATISTICS
-// ==========================================
-
-export const getDashboardStats = async (req, res) => {
+export const updateAdminPassword = async (req, res) => {
   try {
-    const now = new Date();
-    const todayStart = getIstDayStart(now);
-    const activeFilter = { registrationStatus: { $ne: "cancelled" } };
-    const [total, verified, pending, today, cancelled] = await Promise.all([
-      Registration.countDocuments({}),
-      Registration.countDocuments({
-        ...activeFilter,
-        verificationStatus: "verified"
-      }),
-      Registration.countDocuments({
-        ...activeFilter,
-        verificationStatus: "pending"
-      }),
-      Registration.countDocuments({
-        ...activeFilter,
-        createdAt: { $gte: todayStart }
-      }),
-      Registration.countDocuments({ registrationStatus: "cancelled" })
-    ]);
+    const { currentPassword, newPassword } = req.body || {};
 
-    return res.status(200).json({
+    if (!currentPassword || !(await verifyAdminPassword(currentPassword))) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password is incorrect.",
+      });
+    }
+
+    if (!newPassword || newPassword.length < 4) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 4 characters.",
+      });
+    }
+
+    const nextHash = await bcrypt.hash(newPassword, 10);
+    process.env.ADMIN_PASSWORD_HASH = nextHash;
+    process.env.ADMIN_PASSWORD = newPassword;
+
+    // Persist in backend/.env if present
+    const envPath = path.resolve(__dirname, "..", ".env");
+    if (fs.existsSync(envPath)) {
+      let envContent = fs.readFileSync(envPath, "utf8");
+      if (/^ADMIN_PASSWORD_HASH=/m.test(envContent)) {
+        envContent = envContent.replace(
+          /^ADMIN_PASSWORD_HASH=.*$/m,
+          `ADMIN_PASSWORD_HASH=${nextHash}`
+        );
+      } else {
+        envContent += `\nADMIN_PASSWORD_HASH=${nextHash}\n`;
+      }
+      if (/^ADMIN_PASSWORD=/m.test(envContent)) {
+        envContent = envContent.replace(
+          /^ADMIN_PASSWORD=.*$/m,
+          `ADMIN_PASSWORD=${newPassword}`
+        );
+      }
+      fs.writeFileSync(envPath, envContent, "utf8");
+    }
+
+    return res.json({
       success: true,
+      message: "Admin password updated successfully.",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update password.",
+      error: error.message,
+    });
+  }
+};
+
+export const getDashboardSummary = async (req, res) => {
+  try {
+    const todayKey = toIstDateKey(new Date());
+    let { from, to } = req.query || {};
+
+    if (!to) to = todayKey;
+    if (!from) {
+      const toDate = new Date(`${to}T00:00:00.000Z`);
+      toDate.setUTCDate(toDate.getUTCDate() - 13);
+      from = toDate.toISOString().slice(0, 10);
+    }
+
+    const records = await fetchRecordsForQuery({ from, to, registrationStatus: "all", verificationStatus: "all" });
+
+    let verified = 0;
+    let pending = 0;
+    let cancelled = 0;
+    let active = 0;
+    let todayCount = 0;
+    const dailyCountsMap = new Map();
+
+    for (const rec of records) {
+      const regStatus = rec.registrationStatus || "submitted";
+      const verStatus = rec.verificationStatus || "pending";
+      const dayKey = toIstDateKey(rec.createdAt);
+
+      if (dayKey) {
+        dailyCountsMap.set(dayKey, (dailyCountsMap.get(dayKey) || 0) + 1);
+      }
+
+      if (dayKey === todayKey) {
+        todayCount += 1;
+      }
+
+      if (regStatus === "cancelled") {
+        cancelled += 1;
+      } else {
+        active += 1;
+        if (verStatus === "verified") verified += 1;
+        else pending += 1;
+      }
+    }
+
+    const total = records.length;
+    const dailyTrends = [];
+    const cursor = new Date(`${from}T00:00:00.000Z`);
+    const endCursor = new Date(`${to}T00:00:00.000Z`);
+
+    let guard = 0;
+    while (cursor <= endCursor && guard < 180) {
+      const key = cursor.toISOString().slice(0, 10);
+      dailyTrends.push({
+        date: key,
+        label: formatDayLabel(key),
+        count: dailyCountsMap.get(key) || 0,
+      });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      guard += 1;
+    }
+
+    const verifiedPct = active > 0 ? Math.round((verified / active) * 100) : 0;
+    const pendingPct = active > 0 ? 100 - verifiedPct : 0;
+    const activePct = total > 0 ? Math.round((active / total) * 100) : 0;
+    const cancelledPct = total > 0 ? 100 - activePct : 0;
+
+    return res.json({
+      success: true,
+      range: { from, to },
+      databaseConnected: isDbConnected(),
       stats: {
         total,
         verified,
         pending,
-        today,
-        cancelled
-      }
+        today: todayCount,
+        cancelled,
+        active,
+      },
+      dailyTrends,
+      verificationBreakdown: {
+        totalActive: active,
+        verified,
+        pending,
+        verifiedPct,
+        pendingPct,
+      },
+      registrationBreakdown: {
+        total,
+        active,
+        cancelled,
+        activePct,
+        cancelledPct,
+      },
     });
-
   } catch (error) {
-    console.error("Dashboard stats error:", error.message);
-
     return res.status(500).json({
       success: false,
-      message: "Unable to fetch dashboard statistics."
+      message: "Failed to load dashboard summary.",
+      error: error.message,
     });
   }
 };
 
-// ==========================================
-// 4. REGISTRATION ANALYTICS
-// ==========================================
-
-export const getRegistrationAnalytics = async (req, res) => {
+export const listRegistrations = async (req, res) => {
   try {
-    const range = resolveDateRange(req.query, 14);
-    if (range.error) {
-      return res.status(400).json({ success: false, message: range.error });
-    }
+    const {
+      q = "",
+      verificationStatus = "all",
+      registrationStatus = "all",
+      from = "",
+      to = "",
+    } = req.query || {};
 
-    const start = range.start;
-    const endExclusive = range.endExclusive;
-    const rangeDays = Math.floor((endExclusive - start) / DAY_IN_MS);
-    if (rangeDays > MAX_ANALYTICS_DAYS) {
-      return res.status(400).json({
-        success: false,
-        message: `Analytics date range cannot exceed ${MAX_ANALYTICS_DAYS} days.`
-      });
-    }
+    const list = await fetchRecordsForQuery({
+      q,
+      verificationStatus,
+      registrationStatus,
+      from,
+      to,
+    });
 
-    const [dailyCounts, verificationCounts, registrationCounts] = await Promise.all([
-      Registration.aggregate([
-        {
-          $match: {
-            createdAt: { $gte: start, $lt: endExclusive }
-          }
-        },
-        {
-          $group: {
-            _id: {
-              $dateToString: {
-                format: "%Y-%m-%d",
-                date: "$createdAt",
-                timezone: "Asia/Kolkata"
-              }
-            },
-            registrations: { $sum: 1 }
-          }
-        },
-        { $sort: { _id: 1 } }
-      ]),
-      Registration.aggregate([
-        {
-          $match: {
-            registrationStatus: { $ne: "cancelled" },
-            verificationStatus: { $in: ["verified", "pending"] },
-            createdAt: { $gte: start, $lt: endExclusive }
-          }
-        },
-        {
-          $group: {
-            _id: "$verificationStatus",
-            registrations: { $sum: 1 }
-          }
-        },
-        { $sort: { _id: 1 } }
-      ]),
-      Registration.aggregate([
-        {
-          $match: {
-            createdAt: { $gte: start, $lt: endExclusive }
-          }
-        },
-        {
-          $group: {
-            _id: {
-              $cond: [
-                { $eq: ["$registrationStatus", "cancelled"] },
-                "cancelled",
-                "active"
-              ]
-            },
-            registrations: { $sum: 1 }
-          }
-        }
-      ])
-    ]);
-
-    const countsByDate = new Map(
-      dailyCounts.map(({ _id, registrations }) => [_id, registrations])
-    );
-    const daily = [];
-    for (let timestamp = start.getTime(); timestamp < endExclusive.getTime(); timestamp += DAY_IN_MS) {
-      const date = getIstDateString(new Date(timestamp));
-      daily.push({ date, registrations: countsByDate.get(date) || 0 });
-    }
-
-    const status = { verified: 0, pending: 0 };
-    for (const { _id, registrations } of verificationCounts) {
-      status[_id] = registrations;
-    }
-    const registrationStatus = { active: 0, cancelled: 0 };
-    for (const { _id, registrations } of registrationCounts) {
-      registrationStatus[_id] = registrations;
-    }
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-      analytics: {
-        daily,
-        status,
-        registrationStatus,
-        range: { from: range.from, to: range.to }
-      }
+      count: list.length,
+      databaseConnected: isDbConnected(),
+      data: list,
     });
   } catch (error) {
-    console.error("Registration analytics error:", error.message);
-
     return res.status(500).json({
       success: false,
-      message: "Unable to fetch registration analytics."
+      message: "Failed to fetch registrations.",
+      error: error.message,
     });
   }
 };
 
-
-// ==========================================
-// 5. GET ALL REGISTRATIONS
-// ==========================================
-
-async function listRegistrations(req, res, cancelledOnly = false) {
+export const createAdminRegistration = async (req, res) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(req.query.limit, 10) || 10)
-    );
-    const { search, status, verificationStatus, teamSize, college } = req.query;
-    const selectedVerification = verificationStatus || status || "";
-    if (
-      selectedVerification &&
-      !["verified", "pending"].includes(selectedVerification)
-    ) {
+    const body = req.body || {};
+    const teamLeadEmail = (body.teamLeadEmail || body.email || "").trim().toLowerCase();
+    const email = (body.email || body.teamLeadEmail || "").trim().toLowerCase();
+
+    if (!teamLeadEmail || !body.teamName || !body.teamLeadName || !body.teamLeadPhone) {
       return res.status(400).json({
         success: false,
-        message: "Verification status must be verified or pending."
+        message: "Team name, team leader name, email, and phone are required.",
       });
     }
 
-    const requestedRegistrationStatus = cancelledOnly
-      ? "cancelled"
-      : req.query.registrationStatus || "submitted";
-    if (
-      !["submitted", "cancelled", "all"].includes(requestedRegistrationStatus)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Registration status must be submitted, cancelled, or all."
-      });
-    }
+    const ticketId =
+      body.ticketId?.trim().toUpperCase() ||
+      `HIVE-2027-${randomBytes(4).toString("hex").toUpperCase()}`;
 
-    const range = resolveDateRange(req.query);
-    if (range.error) {
-      return res.status(400).json({ success: false, message: range.error });
-    }
-    const filter = {};
-    if (requestedRegistrationStatus === "submitted") {
-      filter.registrationStatus = { $ne: "cancelled" };
-    } else if (requestedRegistrationStatus === "cancelled") {
-      filter.registrationStatus = "cancelled";
-    }
-    if (selectedVerification) {
-      filter.verificationStatus = selectedVerification;
-    }
-    if (teamSize) {
-      if (!["4", "5", "6"].includes(String(teamSize))) {
-        return res.status(400).json({
+    const payload = {
+      ticketId,
+      email,
+      teamName: body.teamName.trim(),
+      normalizedTeamName: body.teamName.trim().toLowerCase(),
+      teamLeadName: body.teamLeadName.trim(),
+      teamLeadPhone: body.teamLeadPhone.trim(),
+      teamLeadEmail,
+      teamSize: String(body.teamSize || "4"),
+      challengeTrack: body.challengeTrack?.trim() || "OPEN",
+      collegeName: body.collegeName?.trim() || "Not Specified",
+      cityState: body.cityState?.trim() || "Not Specified",
+      alternatePhone: body.alternatePhone?.trim() || body.teamLeadPhone.trim(),
+      collegeType: body.collegeType || "Government",
+      departmentStream: body.departmentStream || "Veterinary Science",
+      referralSource: body.referralSource || "GADVASU",
+      member2Name: body.member2Name?.trim() || "Member 2",
+      member2Course: body.member2Course?.trim() || "B.V.Sc / B.Tech",
+      member2Year: body.member2Year?.trim() || "1",
+      member3Name: body.member3Name?.trim() || "Member 3",
+      member3Course: body.member3Course?.trim() || "B.V.Sc / B.Tech",
+      member3Year: body.member3Year?.trim() || "1",
+      member4Name: body.member4Name?.trim() || "Member 4",
+      member4Course: body.member4Course?.trim() || "B.V.Sc / B.Tech",
+      member4Year: body.member4Year?.trim() || "1",
+      additionalMembers: body.additionalMembers?.trim() || "",
+      detailsCorrect: "Yes",
+      agreeParticipate: "Yes",
+      declarationAccepted: true,
+      registrationStatus: "submitted",
+      verificationStatus: body.verificationStatus === "verified" ? "verified" : "pending",
+      verifiedAt: body.verificationStatus === "verified" ? new Date() : null,
+    };
+
+    if (isDbConnected()) {
+      const existing = await Registration.findOne({ teamLeadEmail });
+      if (existing) {
+        return res.status(409).json({
           success: false,
-          message: "Team size must be 4, 5, or 6."
+          message: "A registration with this Team Leader email already exists.",
         });
       }
-      filter.teamSize = teamSize;
-    }
-    if (college && typeof college !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "College filter must be a string."
+
+      const created = await Registration.create(payload);
+      const createdObj = created.toObject ? created.toObject() : created;
+      const slackNotified = await sendRegistrationSlackNotification(createdObj);
+      return res.status(201).json({
+        success: true,
+        message: "New registration created successfully.",
+        slackNotified,
+        data: createdObj,
       });
     }
-    if (college) {
-      const safeCollege = college.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
-      );
 
-      filter.collegeName = {
-        $regex: safeCollege,
-        $options: "i"
-      };
-    }
-    if (search !== undefined && typeof search !== "string") {
-      return res.status(400).json({
+    const dup = memoryRegistrations.find(
+      (r) => r.teamLeadEmail?.toLowerCase() === teamLeadEmail
+    );
+    if (dup) {
+      return res.status(409).json({
         success: false,
-        message: "Search filter must be a string."
+        message: "A registration with this Team Leader email already exists.",
       });
     }
-    if (search && search.trim()) {
-      const safeSearch = search.trim().replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
-      );
 
-      filter.$or = [
-        { ticketId: { $regex: safeSearch, $options: "i" } },
-        { teamName: { $regex: safeSearch, $options: "i" } },
-        { teamLeadName: { $regex: safeSearch, $options: "i" } },
-        { teamLeadEmail: { $regex: safeSearch, $options: "i" } },
-        { email: { $regex: safeSearch, $options: "i" } }
-      ];
-    }
-    addDateRangeFilter(filter, range);
-    const skip = (page - 1) * limit;
-    const [registrations, total] = await Promise.all([
-      Registration.find(filter)
-        .select(
-          "ticketId teamName teamLeadName teamLeadEmail email teamLeadPhone teamSize collegeName cityState verificationStatus registrationStatus createdAt cancellationHistory"
-        )
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+    const memRecord = {
+      _id: randomBytes(12).toString("hex"),
+      ...payload,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    memoryRegistrations.unshift(memRecord);
+    const slackNotified = await sendRegistrationSlackNotification(memRecord);
 
-      Registration.countDocuments(filter)
-    ]);
-    return res.status(200).json({
+    return res.status(201).json({
       success: true,
-      registrations,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit)
-      },
-      filters: { from: range.from, to: range.to }
+      message: "New registration created successfully.",
+      slackNotified,
+      data: memRecord,
     });
   } catch (error) {
-    console.error("Fetch registrations error:", error.message);
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
     return res.status(500).json({
       success: false,
-      message: "Unable to fetch registrations."
+      message: "Failed to create registration.",
+      error: error.message,
     });
   }
-}
-
-export const getAllRegistrations = (req, res) =>
-  listRegistrations(req, res);
-
-export const getCancelledRegistrations = (req, res) =>
-  listRegistrations(req, res, true);
-
-
-// ==========================================
-// 6. GET FULL REGISTRATION DETAILS
-// ==========================================
+};
 
 export const getRegistrationById = async (req, res) => {
   try {
     const { id } = req.params;
+    let found = null;
 
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration ID."
-      });
+    if (isDbConnected()) {
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+      found = await Registration.findOne(
+        isObjectId ? { _id: id } : { ticketId: id.toUpperCase() }
+      ).lean();
+    } else {
+      found = memoryRegistrations.find(
+        (r) => r._id === id || r.ticketId?.toUpperCase() === id.toUpperCase()
+      );
     }
 
-    const registration = await Registration.findById(id)
-      .select("-__v")
-      .lean();
-
-    if (!registration) {
+    if (!found) {
       return res.status(404).json({
         success: false,
-        message: "Registration not found."
+        message: "Registration not found.",
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      registration
-    });
-
+    return res.json({ success: true, data: found });
   } catch (error) {
-    console.error("Registration details error:", error.message);
-
     return res.status(500).json({
       success: false,
-      message: "Unable to fetch registration details."
+      message: "Failed to load registration.",
+      error: error.message,
     });
   }
 };
-
-
-// ==========================================
-// 7. UPDATE VERIFICATION STATUS
-// ==========================================
 
 export const updateVerificationStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { verificationStatus } = req.body || {};
+    const nextStatus = verificationStatus === "verified" ? "verified" : "pending";
 
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration ID."
-      });
-    }
+    if (isDbConnected()) {
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+      const updated = await Registration.findOneAndUpdate(
+        isObjectId ? { _id: id } : { ticketId: id.toUpperCase() },
+        {
+          verificationStatus: nextStatus,
+          verifiedAt: nextStatus === "verified" ? new Date() : null,
+        },
+        { new: true }
+      ).lean();
 
-    if (!["pending", "verified"].includes(verificationStatus)) {
-      return res.status(400).json({
-        success: false,
-        message: "Verification status must be pending or verified."
-      });
-    }
-
-    const registration = await Registration.findByIdAndUpdate(
-      id,
-      { $set: { verificationStatus } },
-      { new: true, runValidators: true }
-    ).select("-__v");
-
-    if (!registration) {
-      return res.status(404).json({
-        success: false,
-        message: "Registration not found."
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Verification status updated successfully.",
-      registration
-    });
-
-  } catch (error) {
-    console.error("Verification update error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to update verification status."
-    });
-  }
-};
-
-export const createManualRegistration = async (req, res) => {
-  try {
-    const validation = validateAndNormalizeRegistration(req.body);
-    if (!validation.valid) {
-      return res.status(400).json({
-        success: false,
-        message: validation.message,
-        errors: validation.errors
-      });
-    }
-
-    const { sanitized } = validation;
-
-    const duplicateQuery = {
-      $or: [
-        ...(sanitized.idempotencyKey
-          ? [{ idempotencyKey: sanitized.idempotencyKey }]
-          : []),
-        { teamLeadEmail: { $in: [sanitized.teamLeadEmail, sanitized.email] } },
-        { email: { $in: [sanitized.teamLeadEmail, sanitized.email] } },
-        { teamLeadPhone: sanitized.teamLeadPhone },
-        { normalizedTeamName: sanitized.normalizedTeamName }
-      ]
-    };
-    const existing = await Registration.findOne(duplicateQuery).lean();
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        code: "DUPLICATE_REGISTRATION",
-        message: "A registration with these team or contact details already exists."
-      });
-    }
-
-    let registration = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        registration = await Registration.create({
-          ...sanitized,
-          ticketId: generateTicketId(),
-          registrationStatus: "submitted",
-          verificationStatus: "pending",
-          createdByAdmin: adminEmail(req)
-        });
-        break;
-      } catch (error) {
-        const ticketCollision =
-          error?.code === 11000 &&
-          (error?.keyPattern?.ticketId ||
-            String(error?.message || "").includes("ticketId"));
-        if (ticketCollision && attempt < 2) continue;
-        throw error;
+      if (!updated) {
+        return res.status(404).json({ success: false, message: "Registration not found." });
       }
+      return res.json({ success: true, data: updated });
     }
 
-    let slackNotified = false;
-    let sheetSynced = false;
-    try {
-      slackNotified = await notifySlackOnce(registration);
-    } catch (error) {
-      console.error(`Slack notification failed for ticket ${registration.ticketId}:`, error.message);
+    const idx = memoryRegistrations.findIndex(
+      (r) => r._id === id || r.ticketId?.toUpperCase() === id.toUpperCase()
+    );
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: "Registration not found." });
     }
-    try {
-      await syncRegistrationToGoogleSheets(registration);
-      sheetSynced = true;
-    } catch (error) {
-      console.error(`Google Sheet sync failed for ticket ${registration.ticketId}:`, error.message);
-    }
-
-    return res.status(201).json({
-      success: true,
-      message: "Manual registration created successfully.",
-      ticketId: registration.ticketId,
-      slackNotified,
-      sheetSynced
-    });
+    memoryRegistrations[idx] = {
+      ...memoryRegistrations[idx],
+      verificationStatus: nextStatus,
+      verifiedAt: nextStatus === "verified" ? new Date().toISOString() : null,
+      updatedAt: new Date().toISOString(),
+    };
+    return res.json({ success: true, data: memoryRegistrations[idx] });
   } catch (error) {
-    if (error?.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        code: "DUPLICATE_REGISTRATION",
-        message: "A registration with these team or contact details already exists."
-      });
-    }
-    if (error?.name === "ValidationError") {
-      const errors = Object.fromEntries(
-        Object.entries(error.errors || {}).map(([field, detail]) => [
-          field,
-          detail.message
-        ])
-      );
-      return res.status(400).json({
-        success: false,
-        message: Object.values(errors)[0] || "Registration details are invalid.",
-        errors
-      });
-    }
-    console.error("Manual registration error:", error?.name || "Error");
     return res.status(500).json({
       success: false,
-      message: "Unable to create the manual registration."
+      message: "Failed to update verification status.",
+      error: error.message,
     });
   }
 };
@@ -749,117 +622,57 @@ export const createManualRegistration = async (req, res) => {
 export const cancelRegistration = async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration ID."
-      });
-    }
+    const { reason = "Cancelled by Admin" } = req.body || {};
 
-    const validatedReason = validateCancellationReason(req.body);
-    if (validatedReason.error) {
-      return res.status(400).json({
-        success: false,
-        message: validatedReason.error
-      });
-    }
+    if (isDbConnected()) {
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+      const updated = await Registration.findOneAndUpdate(
+        isObjectId ? { _id: id } : { ticketId: id.toUpperCase() },
+        {
+          registrationStatus: "cancelled",
+          cancelledAt: new Date(),
+          cancelReason: reason.trim(),
+        },
+        { new: true }
+      ).lean();
 
-    const cancelledAt = new Date();
-    const result = await Registration.updateOne(
-      { _id: id, registrationStatus: { $ne: "cancelled" } },
-      {
-        $set: { registrationStatus: "cancelled" },
-        $push: {
-          cancellationHistory: {
-            action: "cancelled",
-            reason: validatedReason.reason,
-            actedAt: cancelledAt,
-            adminEmail: adminEmail(req)
-          }
-        }
-      },
-      { runValidators: true }
-    );
-
-    if (result.modifiedCount !== 1) {
-      const exists = await Registration.exists({ _id: id });
-      if (!exists) {
-        return res.status(404).json({
-          success: false,
-          message: "Registration not found."
-        });
+      if (!updated) {
+        return res.status(404).json({ success: false, message: "Registration not found." });
       }
-      return res.status(409).json({
-        success: false,
-        message: "This registration is already cancelled."
+      const slackNotified = await sendCancellationSlackNotification(updated);
+      return res.json({
+        success: true,
+        message: "Registration cancelled.",
+        slackNotified,
+        data: updated,
       });
     }
 
-    return res.status(200).json({
+    const idx = memoryRegistrations.findIndex(
+      (r) => r._id === id || r.ticketId?.toUpperCase() === id.toUpperCase()
+    );
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: "Registration not found." });
+    }
+    memoryRegistrations[idx] = {
+      ...memoryRegistrations[idx],
+      registrationStatus: "cancelled",
+      cancelledAt: new Date().toISOString(),
+      cancelReason: reason.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    const slackNotified = await sendCancellationSlackNotification(memoryRegistrations[idx]);
+    return res.json({
       success: true,
       message: "Registration cancelled.",
-      cancelledAt
+      slackNotified,
+      data: memoryRegistrations[idx],
     });
   } catch (error) {
-    console.error("Registration cancellation error:", error?.name || "Error");
     return res.status(500).json({
       success: false,
-      message: "Unable to cancel this registration."
-    });
-  }
-};
-
-export const cancelRegistrations = async (req, res) => {
-  try {
-    const ids = req.body?.ids;
-    if (
-      !Array.isArray(ids) ||
-      ids.length < 1 ||
-      ids.length > 100 ||
-      ids.some(id => typeof id !== "string" || !mongoose.isValidObjectId(id)) ||
-      new Set(ids).size !== ids.length
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Select between 1 and 100 unique valid registrations."
-      });
-    }
-
-    const validatedReason = validateCancellationReason(req.body);
-    if (validatedReason.error) {
-      return res.status(400).json({
-        success: false,
-        message: validatedReason.error
-      });
-    }
-
-    const result = await Registration.updateMany(
-      { _id: { $in: ids }, registrationStatus: { $ne: "cancelled" } },
-      {
-        $set: { registrationStatus: "cancelled" },
-        $push: {
-          cancellationHistory: {
-            action: "cancelled",
-            reason: validatedReason.reason,
-            actedAt: new Date(),
-            adminEmail: adminEmail(req)
-          }
-        }
-      },
-      { runValidators: true }
-    );
-    const cancelledCount = result.modifiedCount || 0;
-    return res.status(200).json({
-      success: true,
-      cancelledCount,
-      skippedCount: ids.length - cancelledCount,
-      message: `${cancelledCount} registration${cancelledCount === 1 ? "" : "s"} cancelled.`
-    });
-  } catch (error) {
-    console.error("Bulk cancellation error:", error?.name || "Error");
-    return res.status(500).json({
-      success: false,
-      message: "Unable to cancel the selected registrations."
+      message: "Failed to cancel registration.",
+      error: error.message,
     });
   }
 };
@@ -867,177 +680,168 @@ export const cancelRegistrations = async (req, res) => {
 export const restoreRegistration = async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration ID."
-      });
-    }
 
-    const result = await Registration.updateOne(
-      { _id: id, registrationStatus: "cancelled" },
-      {
-        $set: { registrationStatus: "submitted" },
-        $push: {
-          cancellationHistory: {
-            action: "restored",
-            actedAt: new Date(),
-            adminEmail: adminEmail(req)
-          }
-        }
-      },
-      { runValidators: true }
-    );
+    if (isDbConnected()) {
+      const isObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+      const updated = await Registration.findOneAndUpdate(
+        isObjectId ? { _id: id } : { ticketId: id.toUpperCase() },
+        {
+          registrationStatus: "submitted",
+          cancelledAt: null,
+          cancelReason: "",
+        },
+        { new: true }
+      ).lean();
 
-    if (result.modifiedCount !== 1) {
-      const exists = await Registration.exists({ _id: id });
-      if (!exists) {
-        return res.status(404).json({
-          success: false,
-          message: "Registration not found."
-        });
+      if (!updated) {
+        return res.status(404).json({ success: false, message: "Registration not found." });
       }
-      return res.status(409).json({
-        success: false,
-        message: "Only cancelled registrations can be restored."
+      return res.json({
+        success: true,
+        message: "Registration restored.",
+        data: updated,
       });
     }
 
-    return res.status(200).json({
+    const idx = memoryRegistrations.findIndex(
+      (r) => r._id === id || r.ticketId?.toUpperCase() === id.toUpperCase()
+    );
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: "Registration not found." });
+    }
+    memoryRegistrations[idx] = {
+      ...memoryRegistrations[idx],
+      registrationStatus: "submitted",
+      cancelledAt: null,
+      cancelReason: "",
+      updatedAt: new Date().toISOString(),
+    };
+    return res.json({
       success: true,
-      message: "Registration restored."
+      message: "Registration restored.",
+      data: memoryRegistrations[idx],
     });
   } catch (error) {
-    console.error("Registration restore error:", error?.name || "Error");
     return res.status(500).json({
       success: false,
-      message: "Unable to restore this registration."
+      message: "Failed to restore registration.",
+      error: error.message,
     });
   }
 };
 
-export const exportRegistrations = async (req, res) => {
+export const exportRegistrationsExcel = async (req, res) => {
   try {
-    const range = resolveDateRange(req.query);
-    if (range.error) {
-      return res.status(400).json({ success: false, message: range.error });
-    }
+    const {
+      q = "",
+      verificationStatus = "all",
+      registrationStatus = "all",
+      from = "",
+      to = "",
+    } = req.query || {};
 
-    const includeCancelled = req.query.includeCancelled;
-    if (
-      includeCancelled !== undefined &&
-      !["true", "false"].includes(includeCancelled)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "includeCancelled must be true or false."
-      });
-    }
+    const list = await fetchRecordsForQuery({
+      q,
+      verificationStatus,
+      registrationStatus,
+      from,
+      to,
+    });
 
-    const filter = {};
-    if (includeCancelled !== "true") {
-      filter.registrationStatus = { $ne: "cancelled" };
-    }
-    addDateRangeFilter(filter, range);
+    const rows = list.map((rec, index) => ({
+      "S.No": index + 1,
+      "Ticket ID": rec.ticketId || "",
+      "Registration Date & Time (IST)": formatIstDateTime(rec.createdAt),
+      "Team Name": rec.teamName || "",
+      "Team Leader": rec.teamLeadName || "",
+      "Team Lead Email": rec.teamLeadEmail || rec.email || "",
+      "Team Lead Phone": rec.teamLeadPhone || "",
+      "Alternate Phone": rec.alternatePhone || "",
+      "Team Size": rec.teamSize || "",
+      "Challenge Track": rec.challengeTrack || "OPEN",
+      "College Name": rec.collegeName || "",
+      "City / State": rec.cityState || "",
+      "College Type": rec.collegeType || "",
+      "Department / Stream": rec.departmentStream || "",
+      "Referral Source": rec.referralSource || "",
+      "Member 2 Name": rec.member2Name || "",
+      "Member 2 Course": rec.member2Course || "",
+      "Member 2 Year": rec.member2Year || "",
+      "Member 3 Name": rec.member3Name || "",
+      "Member 3 Course": rec.member3Course || "",
+      "Member 3 Year": rec.member3Year || "",
+      "Member 4 Name": rec.member4Name || "",
+      "Member 4 Course": rec.member4Course || "",
+      "Member 4 Year": rec.member4Year || "",
+      "Additional Members (5 & 6)": rec.additionalMembers || "",
+      "Verification Status": (rec.verificationStatus || "pending").toUpperCase(),
+      "Registration Status": (rec.registrationStatus || "submitted").toUpperCase(),
+      "Cancelled At (IST)": rec.cancelledAt ? formatIstDateTime(rec.cancelledAt) : "",
+      "Cancel Reason": rec.cancelReason || "",
+    }));
 
-    const registrations = await Registration.find(filter)
-      .sort({ createdAt: 1 })
-      .lean();
+    const worksheet = XLSX.utils.json_to_sheet(
+      rows.length > 0
+        ? rows
+        : [
+            {
+              "Ticket ID": "No registrations found for selected filters",
+            },
+          ]
+    );
 
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = "HIVE 2K27 Admin";
-    workbook.created = new Date();
-    const worksheet = workbook.addWorksheet("HIVE Registrations");
-    worksheet.columns = [
-      { header: "Ticket ID", key: "ticketId", width: 22 },
-      { header: "Registration Date & Time (IST)", key: "createdAt", width: 30 },
-      { header: "Team Name", key: "teamName", width: 28 },
-      { header: "Team Leader Name", key: "teamLeadName", width: 24 },
-      { header: "Team Leader Email", key: "teamLeadEmail", width: 30 },
-      { header: "Team Leader Phone", key: "teamLeadPhone", width: 18 },
-      { header: "Primary Email", key: "email", width: 30 },
-      { header: "Alternate Phone", key: "alternatePhone", width: 18 },
-      { header: "Team Size", key: "teamSize", width: 12 },
-      { header: "College Name", key: "collegeName", width: 36 },
-      { header: "City and State", key: "cityState", width: 26 },
-      { header: "College Type", key: "collegeType", width: 20 },
-      { header: "Department / Stream", key: "departmentStream", width: 26 },
-      { header: "Challenge Track", key: "challengeTrack", width: 22 },
-      { header: "Team Members (Name, Course, Year)", key: "members", width: 60 },
-      { header: "Referral Source", key: "referralSource", width: 20 },
-      { header: "Verification Status", key: "verificationStatus", width: 20 },
-      { header: "Registration Status", key: "registrationStatus", width: 20 },
-      { header: "Cancellation Reason", key: "cancellationReason", width: 42 },
-      { header: "Cancellation Date & Time (IST)", key: "cancelledAt", width: 30 },
-      { header: "Cancelled By", key: "cancelledBy", width: 28 },
-      { header: "Created By Admin", key: "createdByAdmin", width: 28 }
+    worksheet["!cols"] = [
+      { wch: 6 },
+      { wch: 22 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 20 },
+      { wch: 28 },
+      { wch: 15 },
+      { wch: 15 },
+      { wch: 10 },
+      { wch: 16 },
+      { wch: 28 },
+      { wch: 20 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 16 },
+      { wch: 20 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 20 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 20 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 28 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 24 },
+      { wch: 24 },
     ];
 
-    worksheet.addRows(
-      registrations.map(registration => {
-        const cancellation = getLatestCancellation(registration);
-        return {
-          ticketId: registration.ticketId || "",
-          createdAt: formatIstDateTime(registration.createdAt),
-          teamName: registration.teamName || "",
-          teamLeadName: registration.teamLeadName || "",
-          teamLeadEmail: registration.teamLeadEmail || "",
-          teamLeadPhone: registration.teamLeadPhone || "",
-          email: registration.email || "",
-          alternatePhone: registration.alternatePhone || "",
-          teamSize: registration.teamSize || "",
-          collegeName: registration.collegeName || "",
-          cityState: registration.cityState || "",
-          collegeType: registration.collegeType || "",
-          departmentStream: registration.departmentStream || "",
-          challengeTrack: registration.challengeTrack || "",
-          members: buildRegistrationMembers(registration),
-          referralSource: registration.referralSource || "",
-          verificationStatus: registration.verificationStatus || "pending",
-          registrationStatus: registration.registrationStatus || "submitted",
-          cancellationReason: cancellation?.reason || "",
-          cancelledAt: formatIstDateTime(cancellation?.actedAt),
-          cancelledBy: cancellation?.adminEmail || "",
-          createdByAdmin: registration.createdByAdmin || ""
-        };
-      })
-    );
-    worksheet.views = [{ state: "frozen", ySplit: 1 }];
-    worksheet.autoFilter = {
-      from: "A1",
-      to: `${worksheet.getColumn(worksheet.columns.length).letter}1`
-    };
-    worksheet.getRow(1).height = 28;
-    worksheet.getRow(1).eachCell(cell => {
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      cell.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF244BC4" }
-      };
-      cell.alignment = { vertical: "middle", wrapText: true };
-    });
-    worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber > 1) {
-        row.alignment = { vertical: "top", wrapText: true };
-      }
-    });
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Registrations");
 
-    const buffer = await workbook.xlsx.writeBuffer();
+    const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+
+    const dateSuffix =
+      from || to ? `${from || "start"}_to_${to || "today"}` : toIstDateKey(new Date());
+    const filename = `HIVE-2K27-Registrations-${dateSuffix}.xlsx`;
+
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
-    res.setHeader(
-      "Content-Disposition",
-      'attachment; filename="hive-2k27-registrations.xlsx"'
-    );
-    return res.status(200).send(Buffer.from(buffer));
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    return res.send(buffer);
   } catch (error) {
-    console.error("Registration export error:", error?.name || "Error");
     return res.status(500).json({
       success: false,
-      message: "Unable to export registrations."
+      message: "Failed to export Excel file.",
+      error: error.message,
     });
   }
 };

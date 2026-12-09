@@ -20,6 +20,14 @@ export default function NeuralCanvas() {
 
     window.addEventListener('resize', handleResize);
 
+    const isLight = () => document.documentElement.classList.contains('light');
+    let lightMode = isLight();
+
+    const observer = new MutationObserver(() => {
+      lightMode = isLight();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
     // Particles simulation
     const particleCount = Math.min(Math.floor((width * height) / 14000), 65);
     const particles = [];
@@ -32,7 +40,7 @@ export default function NeuralCanvas() {
         vx: (Math.random() - 0.5) * 0.7,
         vy: (Math.random() - 0.5) * 0.7,
         radius: Math.random() * 2 + 1.2,
-        baseColor: Math.random() > 0.3 ? '#00F0FF' : '#818CF8',
+        isPrimary: Math.random() > 0.3,
         alpha: Math.random() * 0.6 + 0.2
       });
     }
@@ -78,12 +86,15 @@ export default function NeuralCanvas() {
         }
 
         // Draw particle
+        const pColor = lightMode
+          ? (p.isPrimary ? '#0284C7' : '#4F46E5')
+          : (p.isPrimary ? '#00F0FF' : '#818CF8');
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = p.baseColor;
-        ctx.shadowColor = '#00F0FF';
-        ctx.shadowBlur = 8;
-        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = pColor;
+        ctx.shadowColor = lightMode ? 'transparent' : '#00F0FF';
+        ctx.shadowBlur = lightMode ? 0 : 8;
+        ctx.globalAlpha = lightMode ? p.alpha * 0.55 : p.alpha;
         ctx.fill();
         ctx.globalAlpha = 1;
         ctx.shadowBlur = 0;
@@ -99,8 +110,8 @@ export default function NeuralCanvas() {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = '#00F0FF';
-            ctx.globalAlpha = (1 - cdist / 110) * 0.22;
+            ctx.strokeStyle = lightMode ? '#0284C7' : '#00F0FF';
+            ctx.globalAlpha = (1 - cdist / 110) * (lightMode ? 0.14 : 0.22);
             ctx.lineWidth = 1;
             ctx.stroke();
             ctx.globalAlpha = 1;
@@ -114,6 +125,7 @@ export default function NeuralCanvas() {
     render();
 
     return () => {
+      observer.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);

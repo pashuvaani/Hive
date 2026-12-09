@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const registrationSchema = new mongoose.Schema(
@@ -25,6 +24,12 @@ const registrationSchema = new mongoose.Schema(
       trim: true
     },
 
+    normalizedTeamName: {
+      type: String,
+      trim: true,
+      lowercase: true
+    },
+
     teamLeadName: {
       type: String,
       required: true,
@@ -47,6 +52,12 @@ const registrationSchema = new mongoose.Schema(
       type: String,
       enum: ["4", "5", "6"],
       required: true
+    },
+
+    challengeTrack: {
+      type: String,
+      default: "OPEN",
+      trim: true
     },
 
     // Step 2: College Details
@@ -111,86 +122,7 @@ const registrationSchema = new mongoose.Schema(
     member4Course: { type: String, required: true, trim: true },
     member4Year: { type: String, required: true, trim: true },
 
-    member5Name: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "5" || this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 2,
-        message: "Member name must contain at least 2 characters."
-      },
-      maxlength: 50
-    },
-    member5Course: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "5" || this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 2,
-        message: "Member course must contain at least 2 characters."
-      },
-      maxlength: 60
-    },
-    member5Year: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "5" || this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 1,
-        message: "Member year is required."
-      },
-      maxlength: 30
-    },
-    member6Name: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 2,
-        message: "Member name must contain at least 2 characters."
-      },
-      maxlength: 50
-    },
-    member6Course: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 2,
-        message: "Member course must contain at least 2 characters."
-      },
-      maxlength: 60
-    },
-    member6Year: {
-      type: String,
-      default: "",
-      trim: true,
-      required() {
-        return this.teamSize === "6";
-      },
-      validate: {
-        validator: value => !value || value.length >= 1,
-        message: "Member year is required."
-      },
-      maxlength: 30
-    },
-
-    // Kept for older clients and existing Google Sheets columns.
+    // For 5th and 6th members
     additionalMembers: {
       type: String,
       default: ""
@@ -231,50 +163,42 @@ const registrationSchema = new mongoose.Schema(
       enum: ["pending", "verified"]
     },
 
-    createdByAdmin: {
+    verifiedAt: {
+      type: Date,
+      default: null
+    },
+
+    cancelledAt: {
+      type: Date,
+      default: null
+    },
+
+    cancelReason: {
       type: String,
+      default: "",
       trim: true
     },
 
-    cancellationHistory: {
-      type: [
-        new mongoose.Schema(
-          {
-            action: {
-              type: String,
-              enum: ["cancelled", "restored"],
-              required: true
-            },
-            reason: {
-              type: String,
-              trim: true,
-              maxlength: 500
-            },
-            actedAt: {
-              type: Date,
-              required: true
-            },
-            adminEmail: {
-              type: String,
-              trim: true
-            }
-          },
-          { _id: false }
-        )
-      ],
-      default: []
-    },
-
-    // A persisted claim prevents duplicate Slack attempts for the same saved registration.
     slackNotificationAttemptedAt: {
       type: Date,
-      select: false
+      default: null
+    },
+
+    slackNotificationSentAt: {
+      type: Date,
+      default: null
     }
   },
   {
     timestamps: true
   }
 );
+
+registrationSchema.pre("save", function () {
+  if (this.teamName && !this.normalizedTeamName) {
+    this.normalizedTeamName = this.teamName.trim().toLowerCase();
+  }
+});
 
 const Registration = mongoose.model(
   "Registration",

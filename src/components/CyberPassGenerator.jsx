@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { Sparkles, QrCode } from 'lucide-react';
 import Perspective3DCard from './Perspective3DCard';
+import { HiveLogoMark } from './BrandMarks';
 
 export default function CyberPassGenerator() {
   const [name, setName] = useState('Dr. Priya Sharma');
@@ -115,7 +116,7 @@ export default function CyberPassGenerator() {
             <Perspective3DCard maxTilt={14} className="w-full max-w-sm">
               <div
                 ref={cardRef}
-                className="relative w-full rounded-3xl p-6 bg-gradient-to-br from-[#080C14] via-[#0F172A] to-[#1E293B] border-2 border-[#00F0FF] shadow-[0_0_40px_rgba(0,198,255,0.4)] text-white overflow-hidden transition-all duration-300"
+                className="preserve-white relative w-full rounded-3xl p-6 bg-gradient-to-br from-[#080C14] via-[#0F172A] to-[#1E293B] border-2 border-[#00F0FF] shadow-[0_0_40px_rgba(0,198,255,0.4)] text-white overflow-hidden transition-all duration-300"
               >
                 {/* Holographic Rainbow Foil Reflection Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-[#00F0FF]/10 to-[#10B981]/15 pointer-events-none"></div>
@@ -123,8 +124,8 @@ export default function CyberPassGenerator() {
                 {/* Top Row: Co-Brand Seal */}
                 <div className="flex items-center justify-between border-b border-[#00F0FF]/20 pb-3 mb-4 relative z-10">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-white border border-[#00F0FF] p-1 flex items-center justify-center shadow-md flex-shrink-0">
-                      <img src="/images/hive-monogram.png" alt="HIVE" className="w-full h-full object-contain" />
+                    <div className="w-9 h-9 rounded-xl bg-[#080C14]/90 border border-[#00F0FF]/50 p-1.5 flex items-center justify-center shadow-md flex-shrink-0">
+                      <HiveLogoMark onDark alt="HIVE" className="w-full h-full object-contain" />
                     </div>
                     <div>
                       <div className="text-xs font-black font-display tracking-wider text-[#FFFFFF]">
@@ -187,7 +188,7 @@ export default function CyberPassGenerator() {
 
                 {/* Holographic Watermark Eye */}
                 <div className="absolute -bottom-8 -right-8 w-32 h-32 opacity-25 pointer-events-none">
-                  <img src="/images/hive-monogram.png" alt="HIVE Watermark" className="w-full h-full object-contain filter brightness-125" />
+                  <HiveLogoMark onDark alt="HIVE Watermark" className="w-full h-full object-contain" />
                 </div>
               </div>
             </Perspective3DCard>

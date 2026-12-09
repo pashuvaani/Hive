@@ -46,7 +46,7 @@ app.get('/', (req, res) => {
       provider: 'MongoDB',
       connected: isDbConnected()
     },
-    adminEmail: 'hivethehackathon@gmail.com',
+    adminEmail: 'hivethehackthone@gmail.com',
     endpoints: {
       register: 'POST /api/register',
       allRegistrations: 'GET /api/registrations',
@@ -89,7 +89,7 @@ async function startServer() {
     console.log(`🚀 Server Address:       http://localhost:${PORT}`);
     console.log(`📋 Registration API:     http://localhost:${PORT}/api/register`);
     console.log(`🩺 Health Check:         http://localhost:${PORT}/api/health`);
-    console.log(`📧 Target Admin Email:   hivethehackathon@gmail.com`);
+    console.log(`📧 Target Admin Email:   hivethehackthone@gmail.com`);
     console.log(`🗄️ MongoDB URI:          ${process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hive_hackathon'}`);
     console.log('=============================================================\n');
   });
