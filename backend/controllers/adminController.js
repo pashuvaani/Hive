@@ -9,9 +9,17 @@ import { isDbConnected } from "../config/db.js";
 import { memoryRegistrations } from "../utils/memoryStore.js";
 import { signAdminToken } from "../middleware/adminAuth.js";
 import {
-  sendRegistrationSlackNotification,
   sendCancellationSlackNotification,
 } from "../services/slackService.js";
+import { dispatchRegistrationNotifications } from "../services/notificationService.js";
+import {
+  EMAIL_REGEX,
+  INDIAN_MOBILE_REGEX,
+  PERSONAL_NAME_REGEX,
+  cleanText,
+  collapseSpaces,
+  normalizeEmail,
+} from "../utils/registrationValidation.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -430,17 +438,52 @@ export const listRegistrations = async (req, res) => {
   }
 };
 
-// Allow the Admin Portal to register a team directly with duplicate email protection
+// Allow the Admin Portal to register a team directly with validation, duplicate protection, and full notifications
 export const createAdminRegistration = async (req, res) => {
   try {
     const body = req.body || {};
-    const teamLeadEmail = (body.teamLeadEmail || body.email || "").trim().toLowerCase();
-    const email = (body.email || body.teamLeadEmail || "").trim().toLowerCase();
+    const teamLeadEmail = normalizeEmail(body.teamLeadEmail || body.email);
+    const email = normalizeEmail(body.email || body.teamLeadEmail);
+    const teamName = cleanText(body.teamName);
+    const teamLeadName = collapseSpaces(body.teamLeadName);
+    const teamLeadPhone = String(body.teamLeadPhone ?? "").trim();
+    const rawAlternatePhone = String(body.alternatePhone ?? "").trim();
+    const alternatePhone = rawAlternatePhone || teamLeadPhone;
 
-    if (!teamLeadEmail || !body.teamName || !body.teamLeadName || !body.teamLeadPhone) {
+    if (!teamLeadEmail || !teamName || !teamLeadName || !teamLeadPhone) {
       return res.status(400).json({
         success: false,
         message: "Team name, team leader name, email, and phone are required.",
+      });
+    }
+    if (teamName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Team name must be at least 2 characters.",
+      });
+    }
+    if (teamLeadName.length < 2 || !PERSONAL_NAME_REGEX.test(teamLeadName)) {
+      return res.status(400).json({
+        success: false,
+        message: "Team leader name must be at least 2 characters (letters and spaces only).",
+      });
+    }
+    if (!EMAIL_REGEX.test(teamLeadEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid Team Leader email address.",
+      });
+    }
+    if (!INDIAN_MOBILE_REGEX.test(teamLeadPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Phone must be a valid 10-digit Indian mobile number (starts with 6-9).",
+      });
+    }
+    if (rawAlternatePhone && !INDIAN_MOBILE_REGEX.test(rawAlternatePhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Alternate phone must be a valid 10-digit Indian mobile number (starts with 6-9).",
       });
     }
 
@@ -451,42 +494,43 @@ export const createAdminRegistration = async (req, res) => {
     const payload = {
       ticketId,
       email,
-      teamName: body.teamName.trim(),
-      normalizedTeamName: body.teamName.trim().toLowerCase(),
-      teamLeadName: body.teamLeadName.trim(),
-      teamLeadPhone: body.teamLeadPhone.trim(),
+      teamName,
+      normalizedTeamName: teamName.toLowerCase(),
+      teamLeadName,
+      teamLeadPhone,
       teamLeadEmail,
+      normalizedTeamLeadEmail: teamLeadEmail,
       teamSize: String(body.teamSize || "4"),
-      challengeTrack: body.challengeTrack?.trim() || "OPEN",
-      collegeName: body.collegeName?.trim() || "Not Specified",
-      cityState: body.cityState?.trim() || "Not Specified",
-      alternatePhone: body.alternatePhone?.trim() || body.teamLeadPhone.trim(),
+      challengeTrack: cleanText(body.challengeTrack) || "OPEN",
+      collegeName: cleanText(body.collegeName) || "Not Specified",
+      cityState: cleanText(body.cityState) || "Not Specified",
+      alternatePhone,
       collegeType: body.collegeType || "Government",
       departmentStream: body.departmentStream || "Veterinary Science",
       referralSource: body.referralSource || "GADVASU",
-      member2Name: body.member2Name?.trim() || "Member 2",
-      member2Course: body.member2Course?.trim() || "B.V.Sc / B.Tech",
-      member2Year: body.member2Year?.trim() || "1",
-      member3Name: body.member3Name?.trim() || "Member 3",
-      member3Course: body.member3Course?.trim() || "B.V.Sc / B.Tech",
-      member3Year: body.member3Year?.trim() || "1",
-      member4Name: body.member4Name?.trim() || "Member 4",
-      member4Course: body.member4Course?.trim() || "B.V.Sc / B.Tech",
-      member4Year: body.member4Year?.trim() || "1",
-      member5Name: body.member5Name?.trim() || "",
-      member5Course: body.member5Course?.trim() || "",
-      member5Year: body.member5Year?.trim() || "",
-      member6Name: body.member6Name?.trim() || "",
-      member6Course: body.member6Course?.trim() || "",
-      member6Year: body.member6Year?.trim() || "",
+      member2Name: collapseSpaces(body.member2Name) || "Member 2",
+      member2Course: cleanText(body.member2Course) || "B.V.Sc / B.Tech",
+      member2Year: cleanText(body.member2Year) || "1",
+      member3Name: collapseSpaces(body.member3Name) || "Member 3",
+      member3Course: cleanText(body.member3Course) || "B.V.Sc / B.Tech",
+      member3Year: cleanText(body.member3Year) || "1",
+      member4Name: collapseSpaces(body.member4Name) || "Member 4",
+      member4Course: cleanText(body.member4Course) || "B.V.Sc / B.Tech",
+      member4Year: cleanText(body.member4Year) || "1",
+      member5Name: collapseSpaces(body.member5Name) || "",
+      member5Course: cleanText(body.member5Course) || "",
+      member5Year: cleanText(body.member5Year) || "",
+      member6Name: collapseSpaces(body.member6Name) || "",
+      member6Course: cleanText(body.member6Course) || "",
+      member6Year: cleanText(body.member6Year) || "",
       additionalMembers:
-        body.additionalMembers?.trim() ||
+        cleanText(body.additionalMembers) ||
         [
-          body.member5Name?.trim()
-            ? `Member 5: ${body.member5Name.trim()} (${body.member5Course?.trim() || "-"}, ${body.member5Year?.trim() || "-"})`
+          cleanText(body.member5Name)
+            ? `Member 5: ${collapseSpaces(body.member5Name)} (${cleanText(body.member5Course) || "-"}, ${cleanText(body.member5Year) || "-"})`
             : "",
-          body.member6Name?.trim()
-            ? `Member 6: ${body.member6Name.trim()} (${body.member6Course?.trim() || "-"}, ${body.member6Year?.trim() || "-"})`
+          cleanText(body.member6Name)
+            ? `Member 6: ${collapseSpaces(body.member6Name)} (${cleanText(body.member6Course) || "-"}, ${cleanText(body.member6Year) || "-"})`
             : "",
         ]
           .filter(Boolean)
@@ -499,33 +543,59 @@ export const createAdminRegistration = async (req, res) => {
       verifiedAt: body.verificationStatus === "verified" ? new Date() : null,
     };
 
+    const phoneCandidates = [...new Set([teamLeadPhone, rawAlternatePhone].filter(Boolean))];
+    const emailCandidates = [...new Set([teamLeadEmail, email].filter(Boolean))];
+
     if (isDbConnected()) {
-      const existing = await Registration.findOne({ teamLeadEmail });
+      const existing = await Registration.findOne({
+        $or: [
+          { normalizedTeamLeadEmail: { $in: emailCandidates } },
+          { teamLeadEmail: { $in: emailCandidates } },
+          { email: { $in: emailCandidates } },
+          { teamLeadPhone: { $in: phoneCandidates } },
+          { alternatePhone: { $in: phoneCandidates } },
+        ],
+      });
       if (existing) {
         return res.status(409).json({
           success: false,
-          message: "A registration with this Team Leader email already exists.",
+          message: "A registration with this email or mobile number already exists.",
         });
       }
 
       const created = await Registration.create(payload);
       const createdObj = created.toObject ? created.toObject() : created;
-      const slackNotified = await sendRegistrationSlackNotification(createdObj);
+      // Trigger Slack, Google Sheet sync, and Admin Email just like the public registration form
+      const { slackSent, sheetSynced, emailSent } =
+        await dispatchRegistrationNotifications(createdObj);
       return res.status(201).json({
         success: true,
         message: "New registration created successfully.",
-        slackNotified,
+        dbSaved: true,
+        emailSent,
+        sheetSynced,
+        slackSent,
+        slackNotified: slackSent,
         data: createdObj,
       });
     }
 
-    const dup = memoryRegistrations.find(
-      (r) => r.teamLeadEmail?.toLowerCase() === teamLeadEmail
-    );
+    const dup = memoryRegistrations.find((r) => {
+      const recEmails = [r.normalizedTeamLeadEmail, r.teamLeadEmail, r.email]
+        .filter(Boolean)
+        .map((v) => String(v).toLowerCase().trim());
+      const recPhones = [r.teamLeadPhone, r.alternatePhone]
+        .filter(Boolean)
+        .map((v) => String(v).trim());
+      return (
+        emailCandidates.some((em) => recEmails.includes(em)) ||
+        phoneCandidates.some((ph) => recPhones.includes(ph))
+      );
+    });
     if (dup) {
       return res.status(409).json({
         success: false,
-        message: "A registration with this Team Leader email already exists.",
+        message: "A registration with this email or mobile number already exists.",
       });
     }
 
@@ -536,12 +606,17 @@ export const createAdminRegistration = async (req, res) => {
       updatedAt: new Date().toISOString(),
     };
     memoryRegistrations.unshift(memRecord);
-    const slackNotified = await sendRegistrationSlackNotification(memRecord);
+    const { slackSent, sheetSynced, emailSent } =
+      await dispatchRegistrationNotifications(memRecord);
 
     return res.status(201).json({
       success: true,
       message: "New registration created successfully.",
-      slackNotified,
+      dbSaved: false,
+      emailSent,
+      sheetSynced,
+      slackSent,
+      slackNotified: slackSent,
       data: memRecord,
     });
   } catch (error) {
@@ -549,6 +624,12 @@ export const createAdminRegistration = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: error.message,
+      });
+    }
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "A registration with this email or ticket ID already exists.",
       });
     }
     return res.status(500).json({

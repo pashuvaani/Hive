@@ -383,3 +383,132 @@ test("sends detailed Slack notifications for admin new registration and cancella
   assert.equal(directCancelOk, true);
   assert.equal(sentPayloads.length, 3);
 });
+
+test("admin manual registration triggers email, Google Sheet sync, Slack notification, and duplicate/name checks", async (t) => {
+  const originalReadyState = mongoose.connection.readyState;
+  const originalEnv = {
+    slack: process.env.SLACK_WEBHOOK_URL,
+    sheets: process.env.GOOGLE_SCRIPT_URL,
+    sheetSecret: process.env.SHEET_SYNC_SECRET,
+    emailHost: process.env.EMAIL_HOST,
+    emailPort: process.env.EMAIL_PORT,
+    emailUser: process.env.EMAIL_USER,
+    emailPass: process.env.EMAIL_PASS,
+    adminEmail: process.env.ADMIN_EMAIL,
+  };
+  const originalFetch = globalThis.fetch;
+
+  t.after(() => {
+    mongoose.connection.readyState = originalReadyState;
+    mongoose.connection.emit("disconnected");
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of [
+      ["SLACK_WEBHOOK_URL", originalEnv.slack],
+      ["GOOGLE_SCRIPT_URL", originalEnv.sheets],
+      ["SHEET_SYNC_SECRET", originalEnv.sheetSecret],
+      ["EMAIL_HOST", originalEnv.emailHost],
+      ["EMAIL_PORT", originalEnv.emailPort],
+      ["EMAIL_USER", originalEnv.emailUser],
+      ["EMAIL_PASS", originalEnv.emailPass],
+      ["ADMIN_EMAIL", originalEnv.adminEmail],
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.test/admin-create";
+  process.env.GOOGLE_SCRIPT_URL = "https://sheets.example.test/admin-sync";
+  process.env.SHEET_SYNC_SECRET = "sheet-secret";
+  process.env.EMAIL_HOST = "smtp.example.test";
+  process.env.EMAIL_PORT = "587";
+  process.env.EMAIL_USER = "sender@example.test";
+  process.env.EMAIL_PASS = "email-pass";
+  process.env.ADMIN_EMAIL = "admin@example.test";
+  mongoose.connection.readyState = 1;
+  mongoose.connection.emit("connected");
+
+  let savedRecord = null;
+  let sheetSyncedPayload = null;
+  let slackCalled = 0;
+  let emailSentTo = null;
+
+  t.mock.method(Registration, "findOne", async () => savedRecord);
+  t.mock.method(Registration, "create", async (payload) => {
+    savedRecord = {
+      _id: "admin-full-sync-1",
+      ...payload,
+      createdAt: new Date("2026-12-09T10:00:00.000Z"),
+      toObject() {
+        return { ...this };
+      },
+    };
+    return savedRecord;
+  });
+  t.mock.method(Registration, "findOneAndUpdate", async () => ({
+    _id: "admin-full-sync-1",
+  }));
+  t.mock.method(Registration, "updateOne", async () => ({ matchedCount: 1 }));
+  t.mock.method(nodemailer, "createTransport", () => ({
+    sendMail: async (mailOptions) => {
+      emailSentTo = mailOptions.to;
+      return { accepted: [mailOptions.to] };
+    },
+  }));
+  t.mock.method(console, "log", () => {});
+
+  globalThis.fetch = async (url, options) => {
+    if (url === process.env.GOOGLE_SCRIPT_URL) {
+      sheetSyncedPayload = JSON.parse(options.body);
+      return { json: async () => ({ success: true }) };
+    }
+    assert.equal(url, process.env.SLACK_WEBHOOK_URL);
+    slackCalled += 1;
+    return { ok: true, status: 200 };
+  };
+
+  const makeRes = () => ({
+    statusCode: 200,
+    body: undefined,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  });
+
+  // 1. Short name (<2 chars) is rejected
+  const shortRes = makeRes();
+  await createAdminRegistration(
+    {
+      body: {
+        ...registrationBody,
+        teamLeadName: "A",
+      },
+    },
+    shortRes
+  );
+  assert.equal(shortRes.statusCode, 400);
+
+  // 2. Valid admin manual registration saves to DB and triggers Email + Google Sheet + Slack
+  const okRes = makeRes();
+  await createAdminRegistration({ body: registrationBody }, okRes);
+  assert.equal(okRes.statusCode, 201);
+  assert.equal(okRes.body.dbSaved, true);
+  assert.equal(okRes.body.emailSent, true);
+  assert.equal(okRes.body.sheetSynced, true);
+  assert.equal(okRes.body.slackSent, true);
+  assert.equal(okRes.body.slackNotified, true);
+  assert.equal(emailSentTo, "admin@example.test");
+  assert.equal(sheetSyncedPayload.secret, "sheet-secret");
+  assert.equal(sheetSyncedPayload.teamName, "HIVE Test Team");
+  assert.equal(slackCalled, 1);
+
+  // 3. Duplicate email/phone on second call returns 409
+  const dupRes = makeRes();
+  await createAdminRegistration({ body: registrationBody }, dupRes);
+  assert.equal(dupRes.statusCode, 409);
+});

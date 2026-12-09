@@ -387,9 +387,18 @@ export default function AdminDashboard() {
       <NewRegistrationModal
         open={newModalOpen}
         onClose={() => setNewModalOpen(false)}
-        onCreated={(created) => {
+        onCreated={(created, res) => {
           refreshAll();
-          showToast(`Added team ${created.teamName} (${created.ticketId}).`);
+          // Show which backend channels synced after manual admin registration
+          const synced = [
+            res?.dbSaved ? 'DB' : 'Memory',
+            res?.emailSent ? 'Email' : null,
+            res?.sheetSynced ? 'Sheet' : null,
+            res?.slackSent ? 'Slack' : null,
+          ]
+            .filter(Boolean)
+            .join(', ');
+          showToast(`Added team ${created.teamName} (${created.ticketId}) · ${synced}.`);
         }}
       />
 

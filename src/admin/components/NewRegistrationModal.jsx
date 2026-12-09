@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Plus, Loader2, AlertCircle } from 'lucide-react';
 import { adminApi } from '../adminApi';
+import {
+  validateTeamName,
+  validatePersonalName,
+  validateEmailField,
+  validateIndianMobile,
+} from '../../utils/registrationValidation';
 
 const INITIAL_FORM = {
   teamName: '',
@@ -49,8 +55,17 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!form.teamName.trim() || !form.teamLeadName.trim() || !form.teamLeadEmail.trim() || !form.teamLeadPhone.trim()) {
-      setError('Team Name, Team Leader Name, Email, and Phone are required.');
+
+    // Check required admin registration rules before calling the backend
+    const validationError =
+      validateTeamName(form.teamName) ||
+      validatePersonalName(form.teamLeadName, 'Team leader name') ||
+      validateEmailField(form.teamLeadEmail) ||
+      validateIndianMobile(form.teamLeadPhone) ||
+      (form.alternatePhone.trim() ? validateIndianMobile(form.alternatePhone.trim()) : '');
+
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -61,7 +76,7 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
         email: form.teamLeadEmail,
       });
       setForm(INITIAL_FORM);
-      onCreated(res.data);
+      onCreated(res.data, res);
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to add registration.');
