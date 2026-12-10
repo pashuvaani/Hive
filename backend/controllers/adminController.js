@@ -19,6 +19,7 @@ import {
   cleanText,
   collapseSpaces,
   normalizeEmail,
+  getActiveMemberKeys,
 } from "../utils/registrationValidation.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -486,6 +487,17 @@ export const createAdminRegistration = async (req, res) => {
         success: false,
         message: "Alternate phone must be a valid 10-digit Indian mobile number (starts with 6-9).",
       });
+    }
+
+    const teamSizeStr = String(body.teamSize || "4");
+    for (const key of getActiveMemberKeys(teamSizeStr)) {
+      const yr = cleanText(body[`member${key}Year`]);
+      if (yr && !/\d/.test(yr)) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${key} academic year must contain at least one number.`,
+        });
+      }
     }
 
     const ticketId =

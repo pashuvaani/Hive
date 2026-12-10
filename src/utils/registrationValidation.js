@@ -40,6 +40,16 @@ export function validateMinText(value, minLength = 2, label = 'Field') {
   return '';
 }
 
+// Academic year must be non-empty and include at least one numeric digit (e.g. 1, 2nd Year)
+export function validateAcademicYear(value, label = 'Year') {
+  const cleaned = cleanText(value);
+  if (!cleaned) return `${label} is required`;
+  if (!/\d/.test(cleaned)) {
+    return `${label} must contain at least one number (e.g. 1, 2nd Year)`;
+  }
+  return '';
+}
+
 export function validateIndianMobile(value) {
   const raw = String(value ?? '');
   if (!raw.trim()) return '10-digit mobile required';
@@ -133,7 +143,7 @@ export function validateStep3Data(formData) {
     const courseErr = validateMinText(formData[courseField], 2, 'Course');
     if (courseErr) errs[courseField] = courseErr;
 
-    const yearErr = validateMinText(formData[yearField], 1, 'Year');
+    const yearErr = validateAcademicYear(formData[yearField], 'Year');
     if (yearErr) errs[yearField] = yearErr;
   });
 

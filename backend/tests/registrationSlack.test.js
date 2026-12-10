@@ -493,6 +493,20 @@ test("admin manual registration triggers email, Google Sheet sync, Slack notific
   );
   assert.equal(shortRes.statusCode, 400);
 
+  // 1b. Non-numeric member year is rejected in admin registration
+  const badYearRes = makeRes();
+  await createAdminRegistration(
+    {
+      body: {
+        ...registrationBody,
+        member2Year: "Second",
+      },
+    },
+    badYearRes
+  );
+  assert.equal(badYearRes.statusCode, 400);
+  assert.match(badYearRes.body.message, /year must contain at least one number/i);
+
   // 2. Valid admin manual registration saves to DB and triggers Email + Google Sheet + Slack
   const okRes = makeRes();
   await createAdminRegistration({ body: registrationBody }, okRes);

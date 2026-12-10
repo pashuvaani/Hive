@@ -173,6 +173,13 @@ test("Team member validation: teamSize 4-6, member 5/6 fields, and no duplicate 
   );
   assert.equal(dupMembers.valid, false);
   assert.ok(dupMembers.errors.member4Name.includes("Member 2"));
+
+  // Academic year must contain at least one numeric digit on backend and frontend
+  const nonNumericYear = validateRegistrationPayload(
+    makeValidPayload({ member2Year: "Second" })
+  );
+  assert.equal(nonNumericYear.valid, false);
+  assert.ok(nonNumericYear.errors.member2Year);
 });
 
 test("Frontend step validators enforce matching rules and preserve clean payload", () => {
@@ -191,6 +198,7 @@ test("Frontend step validators enforce matching rules and preserve clean payload
   assert.ok(validateStep1Data({ ...form, teamLeadPhone: "98765 43210" }).teamLeadPhone);
   assert.ok(validateStep2Data({ ...form, alternatePhone: "5123456789" }).alternatePhone);
   assert.ok(validateStep3Data({ ...form, member5Name: "Aarav Sharma" }).member5Name);
+  assert.ok(validateStep3Data({ ...form, member5Year: "Third" }).member5Year);
   assert.ok(validateStep4Data({ ...form, declarationAccepted: false }).declaration);
 
   const normalized = buildNormalizedSubmissionPayload(form, "Member 5: Nikhil Joshi (B.Tech, 3)");
