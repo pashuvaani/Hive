@@ -129,6 +129,13 @@ export default function Registration() {
     const params = new URLSearchParams();
     const checkedKeys = [];
 
+    if (fieldsToCheck.teamName !== undefined) {
+      const teamName = String(fieldsToCheck.teamName ?? '').trim();
+      if (teamName.length >= 2) {
+        params.set('teamName', teamName);
+        checkedKeys.push('teamName');
+      }
+    }
     if (fieldsToCheck.email !== undefined) {
       const norm = normalizeEmail(fieldsToCheck.email);
       if (norm && EMAIL_REGEX.test(norm)) {
@@ -181,6 +188,9 @@ export default function Registration() {
           });
           return next;
         });
+        if (conflicts.teamName) {
+          setErrors((prev) => ({ ...prev, teamName: conflicts.teamName }));
+        }
       }
       return conflicts;
     } catch {
@@ -188,11 +198,13 @@ export default function Registration() {
     }
   }, []);
 
-  // Immediate debounced check when user types email or phone
+  // Immediate debounced check when user types a team name, email, or phone
   useEffect(() => {
     const fieldsToCheck = {};
+    const teamName = String(formData.teamName ?? '').trim();
     const normEmail = normalizeEmail(formData.email);
     const normLeadEmail = normalizeEmail(formData.teamLeadEmail);
+    if (teamName.length >= 2) fieldsToCheck.teamName = teamName;
     if (normEmail && EMAIL_REGEX.test(normEmail)) fieldsToCheck.email = normEmail;
     if (normLeadEmail && EMAIL_REGEX.test(normLeadEmail)) fieldsToCheck.teamLeadEmail = normLeadEmail;
     if (INDIAN_MOBILE_REGEX.test(String(formData.teamLeadPhone ?? ''))) {
@@ -210,6 +222,7 @@ export default function Registration() {
 
     return () => clearTimeout(timer);
   }, [
+    formData.teamName,
     formData.email,
     formData.teamLeadEmail,
     formData.teamLeadPhone,
@@ -280,12 +293,18 @@ export default function Registration() {
       if (!validateStep1()) return;
       setIsCheckingAvailability(true);
       const conflicts = await checkFieldsAvailability({
+        teamName: formData.teamName,
         email: formData.email,
         teamLeadEmail: formData.teamLeadEmail,
         teamLeadPhone: formData.teamLeadPhone,
       });
       setIsCheckingAvailability(false);
-      if (conflicts.email || conflicts.teamLeadEmail || conflicts.teamLeadPhone) {
+      if (
+        conflicts.teamName ||
+        conflicts.email ||
+        conflicts.teamLeadEmail ||
+        conflicts.teamLeadPhone
+      ) {
         setErrors((prev) => ({ ...prev, ...conflicts }));
         return;
       }
@@ -326,6 +345,7 @@ export default function Registration() {
     }
 
     if (
+      availabilityErrors.teamName ||
       availabilityErrors.email ||
       availabilityErrors.teamLeadEmail ||
       availabilityErrors.teamLeadPhone
@@ -948,6 +968,9 @@ Sent to hivethehackthone@gmail.com
                             name="teamName"
                             value={formData.teamName}
                             onChange={handleChange}
+                            onBlur={() =>
+                              checkFieldsAvailability({ teamName: formData.teamName })
+                            }
                             placeholder="e.g. VetSynapse"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />

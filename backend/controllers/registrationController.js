@@ -6,13 +6,18 @@ import { dispatchRegistrationNotifications } from "../services/notificationServi
 import {
   validateRegistrationPayload,
   normalizeEmail,
+  cleanText,
   EMAIL_REGEX,
   INDIAN_MOBILE_REGEX,
 } from "../utils/registrationValidation.js";
 
-// Live check endpoint used by the registration form to warn early if an email or phone is already registered
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Live check endpoint used by the registration form to warn early if a team name, email, or phone is already registered
 export const checkRegistrationAvailability = async (req, res) => {
   try {
+    const teamName = cleanText(req.query?.teamName).toLowerCase();
     const email = normalizeEmail(req.query?.email);
     const teamLeadEmail = normalizeEmail(req.query?.teamLeadEmail);
     const teamLeadPhone = String(req.query?.teamLeadPhone ?? "").trim();
@@ -21,6 +26,7 @@ export const checkRegistrationAvailability = async (req, res) => {
     const conflicts = {};
 
     const validEmail = email && EMAIL_REGEX.test(email) ? email : "";
+    const validTeamName = teamName.length >= 2 ? teamName : "";
     const validLeadEmail =
       teamLeadEmail && EMAIL_REGEX.test(teamLeadEmail) ? teamLeadEmail : "";
     const validLeadPhone =
@@ -30,7 +36,13 @@ export const checkRegistrationAvailability = async (req, res) => {
         ? alternatePhone
         : "";
 
-    if (!validEmail && !validLeadEmail && !validLeadPhone && !validAltPhone) {
+    if (
+      !validTeamName &&
+      !validEmail &&
+      !validLeadEmail &&
+      !validLeadPhone &&
+      !validAltPhone
+    ) {
       return res.json({ success: true, available: true, conflicts });
     }
 
@@ -39,6 +51,17 @@ export const checkRegistrationAvailability = async (req, res) => {
 
     if (isDbConnected()) {
       const orConditions = [];
+      if (validTeamName) {
+        orConditions.push(
+          { normalizedTeamName: validTeamName },
+          {
+            teamName: {
+              $regex: `^${escapeRegex(validTeamName)}$`,
+              $options: "i",
+            },
+          }
+        );
+      }
       if (emailChecks.length > 0) {
         orConditions.push(
           { normalizedTeamLeadEmail: { $in: emailChecks } },
@@ -54,12 +77,21 @@ export const checkRegistrationAvailability = async (req, res) => {
       }
 
       const matches = await Registration.find({ $or: orConditions })
-        .select("email teamLeadEmail normalizedTeamLeadEmail teamLeadPhone alternatePhone")
+        .select(
+          "teamName normalizedTeamName email teamLeadEmail normalizedTeamLeadEmail teamLeadPhone alternatePhone"
+        )
         .lean();
 
       const takenEmails = new Set();
       const takenPhones = new Set();
+      const takenTeamNames = new Set();
       for (const doc of matches) {
+        if (doc.teamName) {
+          takenTeamNames.add(String(doc.teamName).toLowerCase().trim());
+        }
+        if (doc.normalizedTeamName) {
+          takenTeamNames.add(String(doc.normalizedTeamName).toLowerCase().trim());
+        }
         if (doc.email) takenEmails.add(String(doc.email).toLowerCase().trim());
         if (doc.teamLeadEmail) takenEmails.add(String(doc.teamLeadEmail).toLowerCase().trim());
         if (doc.normalizedTeamLeadEmail) {
@@ -69,6 +101,9 @@ export const checkRegistrationAvailability = async (req, res) => {
         if (doc.alternatePhone) takenPhones.add(String(doc.alternatePhone).trim());
       }
 
+      if (validTeamName && takenTeamNames.has(validTeamName)) {
+        conflicts.teamName = "This team name already exists.";
+      }
       if (validEmail && takenEmails.has(validEmail)) {
         conflicts.email = "This email is already registered.";
       }
@@ -84,7 +119,14 @@ export const checkRegistrationAvailability = async (req, res) => {
     } else {
       const takenEmails = new Set();
       const takenPhones = new Set();
+      const takenTeamNames = new Set();
       for (const rec of memoryRegistrations) {
+        if (rec.teamName) {
+          takenTeamNames.add(String(rec.teamName).toLowerCase().trim());
+        }
+        if (rec.normalizedTeamName) {
+          takenTeamNames.add(String(rec.normalizedTeamName).toLowerCase().trim());
+        }
         if (rec.email) takenEmails.add(String(rec.email).toLowerCase().trim());
         if (rec.teamLeadEmail) takenEmails.add(String(rec.teamLeadEmail).toLowerCase().trim());
         if (rec.normalizedTeamLeadEmail) {
@@ -94,6 +136,9 @@ export const checkRegistrationAvailability = async (req, res) => {
         if (rec.alternatePhone) takenPhones.add(String(rec.alternatePhone).trim());
       }
 
+      if (validTeamName && takenTeamNames.has(validTeamName)) {
+        conflicts.teamName = "This team name already exists.";
+      }
       if (validEmail && takenEmails.has(validEmail)) {
         conflicts.email = "This email is already registered.";
       }
@@ -137,6 +182,13 @@ export const createRegistration = async (req, res) => {
     const cleanData = validation.data;
     const teamLeadEmail = cleanData.teamLeadEmail;
     const duplicateOr = [
+      { normalizedTeamName: cleanData.normalizedTeamName },
+      {
+        teamName: {
+          $regex: `^${escapeRegex(cleanData.normalizedTeamName)}$`,
+          $options: "i",
+        },
+      },
       { normalizedTeamLeadEmail: cleanData.normalizedTeamLeadEmail },
       { teamLeadEmail },
       { email: cleanData.email },
@@ -162,12 +214,23 @@ export const createRegistration = async (req, res) => {
             .filter(Boolean)
             .map((v) => String(v).toLowerCase().trim())
         );
+        const existingTeamName =
+          String(existingRegistration.normalizedTeamName || existingRegistration.teamName || "")
+            .toLowerCase()
+            .trim();
         const existingPhones = new Set(
           [existingRegistration.teamLeadPhone, existingRegistration.alternatePhone]
             .filter(Boolean)
             .map((v) => String(v).trim())
         );
 
+        if (existingTeamName === cleanData.normalizedTeamName) {
+          return res.status(409).json({
+            success: false,
+            field: "teamName",
+            message: "This team name already exists."
+          });
+        }
         if (existingEmails.has(cleanData.normalizedTeamLeadEmail)) {
           return res.status(409).json({
             success: false,
@@ -207,8 +270,10 @@ export const createRegistration = async (req, res) => {
       const existingMem = memoryRegistrations.find((r) => {
         const memLead = (r.normalizedTeamLeadEmail || r.teamLeadEmail)?.toLowerCase().trim();
         const memEmail = r.email?.toLowerCase().trim();
+        const memTeamName = (r.normalizedTeamName || r.teamName)?.toLowerCase().trim();
         const memPhones = [r.teamLeadPhone, r.alternatePhone].filter(Boolean).map((p) => String(p).trim());
         return (
+          memTeamName === cleanData.normalizedTeamName ||
           memLead === cleanData.normalizedTeamLeadEmail ||
           memEmail === cleanData.email ||
           memPhones.includes(cleanData.teamLeadPhone) ||
@@ -219,6 +284,16 @@ export const createRegistration = async (req, res) => {
         const memPhones = [existingMem.teamLeadPhone, existingMem.alternatePhone]
           .filter(Boolean)
           .map((p) => String(p).trim());
+        if (
+          (existingMem.normalizedTeamName || existingMem.teamName)?.toLowerCase().trim() ===
+          cleanData.normalizedTeamName
+        ) {
+          return res.status(409).json({
+            success: false,
+            field: "teamName",
+            message: "This team name already exists."
+          });
+        }
         if (
           (existingMem.normalizedTeamLeadEmail || existingMem.teamLeadEmail)?.toLowerCase().trim() ===
           cleanData.normalizedTeamLeadEmail
@@ -306,14 +381,20 @@ export const createRegistration = async (req, res) => {
 
     if (error.code === 11000) {
       const dupField = Object.keys(error.keyPattern || {})[0] || "";
+      const isTeamNameDup =
+        dupField.toLowerCase().includes("teamname") ||
+        String(error.message || "").toLowerCase().includes("teamname");
       const isEmailDup =
         dupField.toLowerCase().includes("email") ||
         String(error.message || "").toLowerCase().includes("email");
       return res.status(409).json({
         success: false,
-        message: isEmailDup
-          ? "This team lead email is already registered."
-          : "Duplicate registration detected."
+        field: isTeamNameDup ? "teamName" : undefined,
+        message: isTeamNameDup
+          ? "This team name already exists."
+          : isEmailDup
+            ? "This team lead email is already registered."
+            : "Duplicate registration detected."
       });
     }
 

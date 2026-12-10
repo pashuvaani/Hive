@@ -511,4 +511,6 @@ test("admin manual registration triggers email, Google Sheet sync, Slack notific
   const dupRes = makeRes();
   await createAdminRegistration({ body: registrationBody }, dupRes);
   assert.equal(dupRes.statusCode, 409);
+  assert.equal(dupRes.body.field, "teamName");
+  assert.match(dupRes.body.message, /team name already exists/i);
 });

@@ -279,6 +279,8 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   });
 
   const existingRecord = {
+    teamName: "Existing Team",
+    normalizedTeamName: "existing team",
     email: "existing@example.com",
     teamLeadEmail: "existing.lead@example.com",
     normalizedTeamLeadEmail: "existing.lead@example.com",
@@ -300,6 +302,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   await checkRegistrationAvailability(
     {
       query: {
+        teamName: "EXISTING TEAM",
         email: " EXISTING@example.com ",
         teamLeadEmail: "existing.lead@example.com",
         teamLeadPhone: "9876543210",
@@ -310,6 +313,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   );
   assert.equal(conflictRes.statusCode, 200);
   assert.equal(conflictRes.body.available, false);
+  assert.ok(conflictRes.body.conflicts.teamName);
   assert.ok(conflictRes.body.conflicts.email);
   assert.ok(conflictRes.body.conflicts.teamLeadEmail);
   assert.ok(conflictRes.body.conflicts.teamLeadPhone);
@@ -325,6 +329,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   await checkRegistrationAvailability(
     {
       query: {
+        teamName: "Fresh Team",
         email: "fresh@example.com",
         teamLeadEmail: "fresh.lead@example.com",
         teamLeadPhone: "9123456780",
@@ -353,4 +358,22 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   assert.equal(dupPhoneRes.statusCode, 409);
   assert.equal(dupPhoneRes.body.field, "teamLeadPhone");
   assert.match(dupPhoneRes.body.message, /mobile number is already registered/i);
+
+  // 4. Duplicate team name on POST /api/registrations rejected with 409
+  const dupTeamRes = makeRes();
+  await createRegistration(
+    {
+      body: makeValidPayload({
+        teamName: "existing team",
+        email: "new.team@example.com",
+        teamLeadEmail: "new.lead@example.com",
+        teamLeadPhone: "9123456780",
+        alternatePhone: "7777777777",
+      }),
+    },
+    dupTeamRes
+  );
+  assert.equal(dupTeamRes.statusCode, 409);
+  assert.equal(dupTeamRes.body.field, "teamName");
+  assert.match(dupTeamRes.body.message, /team name already exists/i);
 });

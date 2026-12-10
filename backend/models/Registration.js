@@ -27,7 +27,9 @@ const registrationSchema = new mongoose.Schema(
     normalizedTeamName: {
       type: String,
       trim: true,
-      lowercase: true
+      lowercase: true,
+      unique: true,
+      sparse: true
     },
 
     teamLeadName: {
