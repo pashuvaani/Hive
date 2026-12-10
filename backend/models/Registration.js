@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const registrationSchema = new mongoose.Schema(
@@ -25,6 +24,12 @@ const registrationSchema = new mongoose.Schema(
       trim: true
     },
 
+    normalizedTeamName: {
+      type: String,
+      trim: true,
+      lowercase: true
+    },
+
     teamLeadName: {
       type: String,
       required: true,
@@ -43,10 +48,23 @@ const registrationSchema = new mongoose.Schema(
       lowercase: true
     },
 
+    normalizedTeamLeadEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      index: { unique: true, sparse: true }
+    },
+
     teamSize: {
       type: String,
       enum: ["4", "5", "6"],
       required: true
+    },
+
+    challengeTrack: {
+      type: String,
+      default: "OPEN",
+      trim: true
     },
 
     // Step 2: College Details
@@ -111,7 +129,15 @@ const registrationSchema = new mongoose.Schema(
     member4Course: { type: String, required: true, trim: true },
     member4Year: { type: String, required: true, trim: true },
 
-    // For 5th and 6th members
+    member5Name: { type: String, default: "", trim: true },
+    member5Course: { type: String, default: "", trim: true },
+    member5Year: { type: String, default: "", trim: true },
+
+    member6Name: { type: String, default: "", trim: true },
+    member6Course: { type: String, default: "", trim: true },
+    member6Year: { type: String, default: "", trim: true },
+
+    // For 5th and 6th members summary
     additionalMembers: {
       type: String,
       default: ""
@@ -143,19 +169,55 @@ const registrationSchema = new mongoose.Schema(
     registrationStatus: {
       type: String,
       default: "submitted",
-      enum: ["submitted"]
+      enum: ["submitted", "cancelled"]
     },
 
     verificationStatus: {
       type: String,
       default: "pending",
       enum: ["pending", "verified"]
+    },
+
+    verifiedAt: {
+      type: Date,
+      default: null
+    },
+
+    cancelledAt: {
+      type: Date,
+      default: null
+    },
+
+    cancelReason: {
+      type: String,
+      default: "",
+      trim: true
+    },
+
+    slackNotificationAttemptedAt: {
+      type: Date,
+      default: null
+    },
+
+    slackNotificationSentAt: {
+      type: Date,
+      default: null
     }
   },
   {
     timestamps: true
   }
 );
+
+registrationSchema.pre("save", function () {
+  if (this.teamName && !this.normalizedTeamName) {
+    this.normalizedTeamName = this.teamName.trim().toLowerCase();
+  }
+  const leadEmail = (this.teamLeadEmail || this.email || "").trim().toLowerCase();
+  if (leadEmail && !this.normalizedTeamLeadEmail) {
+    this.normalizedTeamLeadEmail = leadEmail;
+  }
+});
 
 const Registration = mongoose.model(
   "Registration",

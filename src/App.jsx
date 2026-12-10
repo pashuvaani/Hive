@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AudioPlayer from './components/AudioPlayer';
@@ -14,6 +14,9 @@ import Participants from './pages/Participants';
 import Registration from './pages/Registration';
 import FAQPage from './pages/FAQPage';
 import Contact from './pages/Contact';
+import AdminLogin from './admin/AdminLogin';
+import AdminDashboard from './admin/AdminDashboard';
+import { getAdminToken } from './admin/adminApi';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -21,7 +24,22 @@ function ScrollToTop() {
   return null;
 }
 
+// Keep ThemeProvider and Router at the top so both public pages and /admin pages share routing and theme context.
 export default function App() {
+  return (
+    <ThemeProvider>
+      <Router>
+        <AppShell />
+      </Router>
+    </ThemeProvider>
+  );
+}
+
+function AppShell() {
+  const location = useLocation();
+  // Admin routes use their own portal layout without the public navbar, footer, intro loader, or music.
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   // phase: 'loading' → 'exiting' → 'done'
   const [phase, setPhase] = useState('loading');
 
@@ -31,7 +49,7 @@ export default function App() {
 
   const tryStartAudio = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return Promise.resolve(false);
+    if (!audio || isAdminRoute) return Promise.resolve(false);
 
     audio.muted = false;
     audio.volume = 0.85;
@@ -60,10 +78,11 @@ export default function App() {
       .catch(() => {
         return false;
       });
-  }, []);
+  }, [isAdminRoute]);
 
   // Attempt direct playback from start & keep genuine user-activation listeners until audio actually starts
   useEffect(() => {
+    if (isAdminRoute) return;
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -124,18 +143,40 @@ export default function App() {
       audio.removeEventListener('canplay', onCanPlay);
       removeActivationListeners();
     };
-  }, [tryStartAudio]);
+  }, [tryStartAudio, isAdminRoute]);
 
   const handleFinishLoading = useCallback(() => {
     setPhase((prev) => (prev === 'loading' ? 'exiting' : prev));
     setTimeout(() => setPhase('done'), 650);
   }, []);
 
+  // Render the standalone Admin Portal routes when visiting /admin/*
+  if (isAdminRoute) {
+    return (
+      <>
+        <ScrollToTop />
+        <Routes>
+          <Route
+            path="/admin"
+            element={
+              <Navigate
+                to={getAdminToken() ? '/admin/dashboard' : '/admin/login'}
+                replace
+              />
+            }
+          />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
+        </Routes>
+      </>
+    );
+  }
+
   const isLoading = phase !== 'done';
 
   return (
-    <ThemeProvider>
-      <Router>
+    <>
       <ScrollToTop />
 
       {/* Single hidden audio element — always in the DOM from frame 1 */}
@@ -209,7 +250,6 @@ export default function App() {
           <Footer />
         </div>
       </div>
-      </Router>
-    </ThemeProvider>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,6 +23,16 @@ import confetti from 'canvas-confetti';
 import { PROBLEM_STATEMENTS } from '../data/problemStatementsData';
 import { generateAndDownloadPass } from '../utils/generatePassImage';
 import { HiveLogoMark, PashuVaaniIcon } from '../components/BrandMarks';
+import {
+  EMAIL_REGEX,
+  INDIAN_MOBILE_REGEX,
+  normalizeEmail,
+  validateStep1Data,
+  validateStep2Data,
+  validateStep3Data,
+  validateStep4Data,
+  buildNormalizedSubmissionPayload,
+} from '../utils/registrationValidation';
 
 const GOOGLE_FORM_BASE_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSersrgN8RHtDVWBywYQQFuyxxC4Ku09zkVdKHRTIc-RpuLjtA/viewform';
@@ -36,11 +46,21 @@ const STEPS = [
   { num: 4, title: 'Confirm & Mint', sub: 'Review & get your pass' },
 ];
 
-const ROSTER_SLOTS = [
-  { key: '2', label: 'Member 2' },
-  { key: '3', label: 'Member 3' },
-  { key: '4', label: 'Member 4' },
-];
+// Build the roster list dynamically based on team size (4, 5, or 6 members)
+const getRosterSlots = (teamSize) => {
+  const slots = [
+    { key: '2', label: 'Member 2' },
+    { key: '3', label: 'Member 3' },
+    { key: '4', label: 'Member 4' },
+  ];
+  if (teamSize === '5' || teamSize === '6') {
+    slots.push({ key: '5', label: 'Member 5' });
+  }
+  if (teamSize === '6') {
+    slots.push({ key: '6', label: 'Member 6' });
+  }
+  return slots;
+};
 
 export default function Registration() {
   const [searchParams] = useSearchParams();
@@ -52,6 +72,7 @@ export default function Registration() {
   const [ticketId, setTicketId] = useState('');
   const [viewMode, setViewMode] = useState('wizard'); // 'wizard' | 'embedded'
   const hiddenFormRef = useRef(null);
+  const isSubmittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -78,6 +99,12 @@ export default function Registration() {
     member4Name: '',
     member4Course: '',
     member4Year: '',
+    member5Name: '',
+    member5Course: '',
+    member5Year: '',
+    member6Name: '',
+    member6Course: '',
+    member6Year: '',
     additionalMembers: '',
 
     detailsCorrect: 'Yes',
@@ -86,6 +113,109 @@ export default function Registration() {
   });
 
   const [errors, setErrors] = useState({});
+  const [availabilityErrors, setAvailabilityErrors] = useState({});
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
+  const availabilityReqSeqRef = useRef(0);
+  const [submitError, setSubmitError] = useState('');
+  const [syncStatus, setSyncStatus] = useState({
+    dbSaved: false,
+    emailSent: false,
+    sheetSynced: false,
+    slackSent: false,
+  });
+
+  // Ask the backend if any entered email or mobile number is already registered
+  const checkFieldsAvailability = useCallback(async (fieldsToCheck) => {
+    const params = new URLSearchParams();
+    const checkedKeys = [];
+
+    if (fieldsToCheck.email !== undefined) {
+      const norm = normalizeEmail(fieldsToCheck.email);
+      if (norm && EMAIL_REGEX.test(norm)) {
+        params.set('email', norm);
+        checkedKeys.push('email');
+      }
+    }
+    if (fieldsToCheck.teamLeadEmail !== undefined) {
+      const norm = normalizeEmail(fieldsToCheck.teamLeadEmail);
+      if (norm && EMAIL_REGEX.test(norm)) {
+        params.set('teamLeadEmail', norm);
+        checkedKeys.push('teamLeadEmail');
+      }
+    }
+    if (fieldsToCheck.teamLeadPhone !== undefined) {
+      const phone = String(fieldsToCheck.teamLeadPhone ?? '').trim();
+      if (phone && INDIAN_MOBILE_REGEX.test(phone)) {
+        params.set('teamLeadPhone', phone);
+        checkedKeys.push('teamLeadPhone');
+      }
+    }
+    if (fieldsToCheck.alternatePhone !== undefined) {
+      const phone = String(fieldsToCheck.alternatePhone ?? '').trim();
+      if (phone && INDIAN_MOBILE_REGEX.test(phone)) {
+        params.set('alternatePhone', phone);
+        checkedKeys.push('alternatePhone');
+      }
+    }
+
+    if (checkedKeys.length === 0) {
+      return {};
+    }
+
+    const seq = ++availabilityReqSeqRef.current;
+    try {
+      const res = await fetch(`/api/registrations/check-availability?${params.toString()}`);
+      if (!res.ok) return {};
+      const data = await res.json().catch(() => ({}));
+      const conflicts = data?.conflicts || {};
+
+      if (seq >= availabilityReqSeqRef.current - 3) {
+        setAvailabilityErrors((prev) => {
+          const next = { ...prev };
+          checkedKeys.forEach((k) => {
+            if (conflicts[k]) {
+              next[k] = conflicts[k];
+            } else {
+              delete next[k];
+            }
+          });
+          return next;
+        });
+      }
+      return conflicts;
+    } catch {
+      return {};
+    }
+  }, []);
+
+  // Immediate debounced check when user types email or phone
+  useEffect(() => {
+    const fieldsToCheck = {};
+    const normEmail = normalizeEmail(formData.email);
+    const normLeadEmail = normalizeEmail(formData.teamLeadEmail);
+    if (normEmail && EMAIL_REGEX.test(normEmail)) fieldsToCheck.email = normEmail;
+    if (normLeadEmail && EMAIL_REGEX.test(normLeadEmail)) fieldsToCheck.teamLeadEmail = normLeadEmail;
+    if (INDIAN_MOBILE_REGEX.test(String(formData.teamLeadPhone ?? ''))) {
+      fieldsToCheck.teamLeadPhone = formData.teamLeadPhone;
+    }
+    if (INDIAN_MOBILE_REGEX.test(String(formData.alternatePhone ?? ''))) {
+      fieldsToCheck.alternatePhone = formData.alternatePhone;
+    }
+
+    if (Object.keys(fieldsToCheck).length === 0) return;
+
+    const timer = setTimeout(() => {
+      checkFieldsAvailability(fieldsToCheck);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [
+    formData.email,
+    formData.teamLeadEmail,
+    formData.teamLeadPhone,
+    formData.alternatePhone,
+    checkFieldsAvailability,
+  ]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -96,65 +226,85 @@ export default function Registration() {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
+    if (availabilityErrors[name]) {
+      setAvailabilityErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
+    if (submitError) {
+      setSubmitError('');
+    }
   };
 
-  const validatePhone = (phone) => /^[6-9]\d{9}$/.test(phone.replace(/\D/g, ''));
-  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
   const validateStep1 = () => {
-    const errs = {};
-    if (!formData.teamName.trim()) errs.teamName = 'Required';
-    if (!formData.email.trim() || !validateEmail(formData.email)) errs.email = 'Valid email required';
-    if (!formData.teamLeadName.trim()) errs.teamLeadName = 'Required';
-    if (!formData.teamLeadPhone.trim() || !validatePhone(formData.teamLeadPhone)) {
-      errs.teamLeadPhone = '10-digit mobile required';
-    }
-    if (!formData.teamLeadEmail.trim() || !validateEmail(formData.teamLeadEmail)) {
-      errs.teamLeadEmail = 'Valid email required';
-    }
+    const errs = validateStep1Data(formData);
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const validateStep2 = () => {
-    const errs = {};
-    if (!formData.collegeName.trim()) errs.collegeName = 'Required';
-    if (!formData.cityState.trim()) errs.cityState = 'Required';
-    if (!formData.alternatePhone.trim() || !validatePhone(formData.alternatePhone)) {
-      errs.alternatePhone = '10-digit mobile required';
-    }
+    const errs = validateStep2Data(formData);
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const validateStep3 = () => {
-    const errs = {};
-    ROSTER_SLOTS.forEach(({ key }) => {
-      if (!formData[`member${key}Name`].trim()) errs[`member${key}Name`] = 'Required';
-      if (!formData[`member${key}Course`].trim()) errs[`member${key}Course`] = 'Required';
-      if (!formData[`member${key}Year`].trim()) errs[`member${key}Year`] = 'Required';
-    });
+  const activeRosterSlots = getRosterSlots(formData.teamSize);
 
-    if ((formData.teamSize === '5' || formData.teamSize === '6') && !formData.additionalMembers.trim()) {
-      errs.additionalMembers = `Enter Member ${formData.teamSize === '5' ? '5' : '5 & 6'} details`;
-    }
+  const computedAdditionalMembers = [
+    (formData.teamSize === '5' || formData.teamSize === '6') && formData.member5Name.trim()
+      ? `Member 5: ${formData.member5Name.trim()} (${formData.member5Course.trim()}, ${formData.member5Year.trim()})`
+      : '',
+    formData.teamSize === '6' && formData.member6Name.trim()
+      ? `Member 6: ${formData.member6Name.trim()} (${formData.member6Course.trim()}, ${formData.member6Year.trim()})`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  const validateStep3 = () => {
+    const errs = validateStep3Data(formData);
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const validateStep4 = () => {
-    const errs = {};
-    if (!formData.declarationAccepted) {
-      errs.declaration = 'Please accept the participation declaration';
-    }
+    const errs = validateStep4Data(formData);
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleNext = () => {
-    if (step === 1 && validateStep1()) setStep(2);
-    else if (step === 2 && validateStep2()) setStep(3);
-    else if (step === 3 && validateStep3()) setStep(4);
+  const handleNext = async () => {
+    if (step === 1) {
+      if (!validateStep1()) return;
+      setIsCheckingAvailability(true);
+      const conflicts = await checkFieldsAvailability({
+        email: formData.email,
+        teamLeadEmail: formData.teamLeadEmail,
+        teamLeadPhone: formData.teamLeadPhone,
+      });
+      setIsCheckingAvailability(false);
+      if (conflicts.email || conflicts.teamLeadEmail || conflicts.teamLeadPhone) {
+        setErrors((prev) => ({ ...prev, ...conflicts }));
+        return;
+      }
+      setStep(2);
+    } else if (step === 2) {
+      if (!validateStep2()) return;
+      setIsCheckingAvailability(true);
+      const conflicts = await checkFieldsAvailability({
+        alternatePhone: formData.alternatePhone,
+      });
+      setIsCheckingAvailability(false);
+      if (conflicts.alternatePhone) {
+        setErrors((prev) => ({ ...prev, ...conflicts }));
+        return;
+      }
+      setStep(3);
+    } else if (step === 3 && validateStep3()) {
+      setStep(4);
+    }
   };
 
   const handleBack = () => {
@@ -163,26 +313,109 @@ export default function Registration() {
 
 
   const handleFinalSubmit = async (e) => {
-
     e.preventDefault();
-    if (!validateStep4()) return;
+    if (isSubmittingRef.current) return;
+    setSubmitError('');
 
+    // Revalidate all steps before final submission while preserving entered data
+    const step1Errs = validateStep1Data(formData);
+    if (Object.keys(step1Errs).length > 0) {
+      setErrors(step1Errs);
+      setStep(1);
+      return;
+    }
+
+    if (
+      availabilityErrors.email ||
+      availabilityErrors.teamLeadEmail ||
+      availabilityErrors.teamLeadPhone
+    ) {
+      setErrors((prev) => ({ ...prev, ...availabilityErrors }));
+      setStep(1);
+      return;
+    }
+
+    const step2Errs = validateStep2Data(formData);
+    if (Object.keys(step2Errs).length > 0) {
+      setErrors(step2Errs);
+      setStep(2);
+      return;
+    }
+
+    if (availabilityErrors.alternatePhone) {
+      setErrors((prev) => ({ ...prev, ...availabilityErrors }));
+      setStep(2);
+      return;
+    }
+
+    const step3Errs = validateStep3Data(formData);
+    if (Object.keys(step3Errs).length > 0) {
+      setErrors(step3Errs);
+      setStep(3);
+      return;
+    }
+
+    if (!validateStep4()) {
+      return;
+    }
+
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
-    const generatedId = `HIVE-2K27-${Math.floor(100000 + Math.random() * 900000)}`;
-    setTicketId(generatedId);
+    let finalTicketId = `HIVE-2K27-${Math.floor(100000 + Math.random() * 900000)}`;
+    const normalizedPayload = buildNormalizedSubmissionPayload(
+      formData,
+      computedAdditionalMembers
+    );
 
     try {
       const response = await fetch('/api/registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticketId: generatedId, ...formData }),
+        body: JSON.stringify(normalizedPayload),
       });
-      if (response.ok) {
-        const result = await response.json();
-        if (result.ticketId) setTicketId(result.ticketId);
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || !result.success) {
+        if (result.errors && typeof result.errors === 'object') {
+          setErrors((prev) => ({ ...prev, ...result.errors }));
+        }
+        if (result.field) {
+          setErrors((prev) => ({ ...prev, [result.field]: result.message }));
+          setAvailabilityErrors((prev) => ({ ...prev, [result.field]: result.message }));
+          if (['email', 'teamLeadEmail', 'teamLeadPhone'].includes(result.field)) {
+            setStep(1);
+          } else if (result.field === 'alternatePhone') {
+            setStep(2);
+          }
+        }
+        setSubmitError(
+          result.message ||
+            result.error ||
+            `Registration could not be saved (HTTP ${response.status}). Please check your details and try again.`
+        );
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+        return;
       }
+
+      if (result.ticketId) {
+        finalTicketId = result.ticketId;
+      }
+      setTicketId(finalTicketId);
+      setSyncStatus({
+        dbSaved: Boolean(result.dbSaved),
+        emailSent: Boolean(result.emailSent),
+        sheetSynced: Boolean(result.sheetSynced),
+        slackSent: Boolean(result.slackSent),
+      });
     } catch {
-      // fallback continues below
+      setSubmitError(
+        'Unable to reach the registration backend server. Please make sure the backend server is running and try again.'
+      );
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      return;
     }
 
     try {
@@ -210,8 +443,8 @@ export default function Registration() {
       formBody.append('entry.405935015', formData.member4Name);
       formBody.append('entry.211630648', formData.member4Course);
       formBody.append('entry.2023611595', formData.member4Year);
-      if (formData.additionalMembers) {
-        formBody.append('entry.1160661774', formData.additionalMembers);
+      if (computedAdditionalMembers) {
+        formBody.append('entry.1160661774', computedAdditionalMembers);
       }
       formBody.append('entry.1234486029', formData.collegeType);
       formBody.append('entry.501653192', formData.departmentStream);
@@ -241,13 +474,14 @@ export default function Registration() {
     // 4. Persist local backup registry
     try {
       const existing = JSON.parse(localStorage.getItem('hive_registrations') || '[]');
-      existing.push({ ticketId: generatedId, submittedAt: new Date().toISOString(), ...formData });
+      existing.push({ ticketId: finalTicketId, submittedAt: new Date().toISOString(), ...formData });
       localStorage.setItem('hive_registrations', JSON.stringify(existing));
     } catch {
       // safe fallback
     }
 
     setTimeout(() => {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
       setIsSubmitted(true);
       try {
@@ -263,6 +497,10 @@ export default function Registration() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 850);
   };
+
+  // Show Member 5 & 6 summary on the printable pass and mailto link as well
+  const additionalMembersSummary =
+    formData.additionalMembers || computedAdditionalMembers;
 
   if (isSubmitted) {
     return (
@@ -286,18 +524,22 @@ export default function Registration() {
               <p className="text-xs text-[#CBD5E1] leading-relaxed">
                 Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
               </p>
-              <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono text-emerald-400/90">
+              <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-emerald-400/90">
                 <span className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>MongoDB: <strong className="text-white">Saved</strong></span>
+                  <span>MongoDB: <strong className="text-white">{syncStatus.dbSaved ? 'Saved' : 'Queued'}</strong></span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Google Form: <strong className="text-white">Synced</strong></span>
+                  <span>Google Form: <strong className="text-white">{syncStatus.sheetSynced ? 'Synced' : 'Submitted'}</strong></span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Admin Mail: <strong className="text-white">Dispatched</strong></span>
+                  <span>Admin Mail: <strong className="text-white">{syncStatus.emailSent ? 'Dispatched' : 'Logged'}</strong></span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Slack: <strong className="text-white">{syncStatus.slackSent ? 'Notified' : 'Logged'}</strong></span>
                 </span>
               </div>
             </div>
@@ -352,7 +594,7 @@ SQUAD ROSTER:
 - Member 2: ${formData.member2Name || 'N/A'} (${formData.member2Course || ''} ${formData.member2Year || ''})
 - Member 3: ${formData.member3Name || 'N/A'} (${formData.member3Course || ''} ${formData.member3Year || ''})
 - Member 4: ${formData.member4Name || 'N/A'} (${formData.member4Course || ''} ${formData.member4Year || ''})
-${formData.additionalMembers ? `- Additional Members: ${formData.additionalMembers}\n` : ''}
+${additionalMembersSummary ? `- Additional Members: ${additionalMembersSummary}\n` : ''}
 Sent to hivethehackthone@gmail.com
 `
                 )}`}
@@ -438,9 +680,9 @@ Sent to hivethehackthone@gmail.com
                     <div className="truncate">
                       <strong className="text-[#00F0FF]">4.</strong> {formData.member4Name} ({formData.member4Course})
                     </div>
-                    {formData.additionalMembers && (
+                    {additionalMembersSummary && (
                       <div className="sm:col-span-2 text-[#CBD5E1] pt-1 border-t border-white/10">
-                        <strong className="text-[#00F0FF]">+ Additional:</strong> {formData.additionalMembers}
+                        <strong className="text-[#00F0FF]">+ Additional:</strong> {additionalMembersSummary}
                       </div>
                     )}
                   </div>
@@ -515,7 +757,7 @@ Sent to hivethehackthone@gmail.com
         <input type="hidden" name="entry.405935015" value={formData.member4Name} />
         <input type="hidden" name="entry.211630648" value={formData.member4Course} />
         <input type="hidden" name="entry.2023611595" value={formData.member4Year} />
-        <input type="hidden" name="entry.1160661774" value={formData.additionalMembers || ''} />
+        <input type="hidden" name="entry.1160661774" value={computedAdditionalMembers || ''} />
         <input type="hidden" name="entry.1234486029" value={formData.collegeType} />
         <input type="hidden" name="entry.501653192" value={formData.departmentStream} />
         <input type="hidden" name="entry.31589602" value={formData.referralSource} />
@@ -721,10 +963,15 @@ Sent to hivethehackthone@gmail.com
                             name="email"
                             value={formData.email}
                             onChange={handleChange}
+                            onBlur={() => checkFieldsAvailability({ email: formData.email })}
                             placeholder="team@gmail.com"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
-                          {errors.email && <p className="text-rose-400 text-[11px] mt-1">{errors.email}</p>}
+                          {(errors.email || availabilityErrors.email) && (
+                            <p className="text-rose-400 text-[11px] mt-1">
+                              {errors.email || availabilityErrors.email}
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -751,10 +998,17 @@ Sent to hivethehackthone@gmail.com
                             name="teamLeadEmail"
                             value={formData.teamLeadEmail}
                             onChange={handleChange}
+                            onBlur={() =>
+                              checkFieldsAvailability({ teamLeadEmail: formData.teamLeadEmail })
+                            }
                             placeholder="lead@university.edu"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
-                          {errors.teamLeadEmail && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadEmail}</p>}
+                          {(errors.teamLeadEmail || availabilityErrors.teamLeadEmail) && (
+                            <p className="text-rose-400 text-[11px] mt-1">
+                              {errors.teamLeadEmail || availabilityErrors.teamLeadEmail}
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -766,11 +1020,18 @@ Sent to hivethehackthone@gmail.com
                             name="teamLeadPhone"
                             value={formData.teamLeadPhone}
                             onChange={handleChange}
+                            onBlur={() =>
+                              checkFieldsAvailability({ teamLeadPhone: formData.teamLeadPhone })
+                            }
                             maxLength={10}
                             placeholder="98XXXXXXXX"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
-                          {errors.teamLeadPhone && <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadPhone}</p>}
+                          {(errors.teamLeadPhone || availabilityErrors.teamLeadPhone) && (
+                            <p className="text-rose-400 text-[11px] mt-1">
+                              {errors.teamLeadPhone || availabilityErrors.teamLeadPhone}
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -822,7 +1083,8 @@ Sent to hivethehackthone@gmail.com
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer"
+                        disabled={isCheckingAvailability}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer disabled:opacity-70"
                       >
                         <span>Continue to Campus</span>
                         <ArrowRight className="w-4 h-4" />
@@ -891,11 +1153,18 @@ Sent to hivethehackthone@gmail.com
                             name="alternatePhone"
                             value={formData.alternatePhone}
                             onChange={handleChange}
+                            onBlur={() =>
+                              checkFieldsAvailability({ alternatePhone: formData.alternatePhone })
+                            }
                             maxLength={10}
                             placeholder="98XXXXXXXX"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
-                          {errors.alternatePhone && <p className="text-rose-400 text-[11px] mt-1">{errors.alternatePhone}</p>}
+                          {(errors.alternatePhone || availabilityErrors.alternatePhone) && (
+                            <p className="text-rose-400 text-[11px] mt-1">
+                              {errors.alternatePhone || availabilityErrors.alternatePhone}
+                            </p>
+                          )}
                         </div>
 
                         <div>
@@ -947,7 +1216,8 @@ Sent to hivethehackthone@gmail.com
                       <button
                         type="button"
                         onClick={handleNext}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer"
+                        disabled={isCheckingAvailability}
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs cursor-pointer disabled:opacity-70"
                       >
                         <span>Continue to Roster</span>
                         <ArrowRight className="w-4 h-4" />
@@ -977,7 +1247,7 @@ Sent to hivethehackthone@gmail.com
                       </div>
 
                       <div className="space-y-3">
-                        {ROSTER_SLOTS.map(({ key, label }) => (
+                        {activeRosterSlots.map(({ key, label }) => (
                           <div key={key} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
                             <div className="sm:col-span-2 pt-2 text-[11px] font-mono font-bold text-[#00F0FF]">
                               {label}
@@ -1023,22 +1293,6 @@ Sent to hivethehackthone@gmail.com
                             </div>
                           </div>
                         ))}
-
-                        {(formData.teamSize === '5' || formData.teamSize === '6') && (
-                          <div className="pt-1">
-                            <textarea
-                              name="additionalMembers"
-                              value={formData.additionalMembers}
-                              onChange={handleChange}
-                              rows={2}
-                              placeholder={`Member ${formData.teamSize === '5' ? '5' : '5 & 6'} (Name, Course, Year) *`}
-                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                            />
-                            {errors.additionalMembers && (
-                              <p className="text-rose-400 text-[10px] mt-0.5">{errors.additionalMembers}</p>
-                            )}
-                          </div>
-                        )}
                       </div>
                     </div>
 
@@ -1124,6 +1378,11 @@ Sent to hivethehackthone@gmail.com
                         </span>
                       </label>
                       {errors.declaration && <p className="text-rose-400 text-xs">{errors.declaration}</p>}
+                      {submitError && (
+                        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/50 text-rose-300 text-xs font-medium">
+                          {submitError}
+                        </div>
+                      )}
                     </div>
 
                     <div className="pt-4 border-t border-white/10 flex justify-between items-center">
