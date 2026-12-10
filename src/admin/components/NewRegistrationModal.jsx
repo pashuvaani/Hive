@@ -7,6 +7,8 @@ import {
   validatePersonalName,
   validateEmailField,
   validateIndianMobile,
+  validateAcademicYear,
+  getActiveMemberKeys,
 } from '../../utils/registrationValidation';
 
 const INITIAL_FORM = {
@@ -56,13 +58,24 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
     e.preventDefault();
     setError('');
 
-    // Check required admin registration rules before calling the backend
+    // Check required admin registration rules and numeric year rule (when year is entered)
+    const activeKeys = getActiveMemberKeys(form.teamSize);
+    let memberYearError = '';
+    for (const key of activeKeys) {
+      const yr = String(form[`member${key}Year`] ?? '').trim();
+      if (yr) {
+        memberYearError = validateAcademicYear(yr, `Member ${key} year`);
+        if (memberYearError) break;
+      }
+    }
+
     const validationError =
       validateTeamName(form.teamName) ||
       validatePersonalName(form.teamLeadName, 'Team leader name') ||
       validateEmailField(form.teamLeadEmail) ||
       validateIndianMobile(form.teamLeadPhone) ||
-      (form.alternatePhone.trim() ? validateIndianMobile(form.alternatePhone.trim()) : '');
+      (form.alternatePhone.trim() ? validateIndianMobile(form.alternatePhone.trim()) : '') ||
+      memberYearError;
 
     if (validationError) {
       setError(validationError);

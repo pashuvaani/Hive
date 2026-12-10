@@ -207,6 +207,8 @@ export function validateRegistrationPayload(raw = {}) {
     }
     if (!mYear) {
       errors[yearKey] = `Member ${key} academic year is required`;
+    } else if (!/\d/.test(mYear)) {
+      errors[yearKey] = `Member ${key} academic year must contain at least one number`;
     }
   }
 

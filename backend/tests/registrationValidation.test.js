@@ -173,6 +173,13 @@ test("Team member validation: teamSize 4-6, member 5/6 fields, and no duplicate 
   );
   assert.equal(dupMembers.valid, false);
   assert.ok(dupMembers.errors.member4Name.includes("Member 2"));
+
+  // Academic year must contain at least one numeric digit on backend and frontend
+  const nonNumericYear = validateRegistrationPayload(
+    makeValidPayload({ member2Year: "Second" })
+  );
+  assert.equal(nonNumericYear.valid, false);
+  assert.ok(nonNumericYear.errors.member2Year);
 });
 
 test("Frontend step validators enforce matching rules and preserve clean payload", () => {
@@ -191,6 +198,7 @@ test("Frontend step validators enforce matching rules and preserve clean payload
   assert.ok(validateStep1Data({ ...form, teamLeadPhone: "98765 43210" }).teamLeadPhone);
   assert.ok(validateStep2Data({ ...form, alternatePhone: "5123456789" }).alternatePhone);
   assert.ok(validateStep3Data({ ...form, member5Name: "Aarav Sharma" }).member5Name);
+  assert.ok(validateStep3Data({ ...form, member5Year: "Third" }).member5Year);
   assert.ok(validateStep4Data({ ...form, declarationAccepted: false }).declaration);
 
   const normalized = buildNormalizedSubmissionPayload(form, "Member 5: Nikhil Joshi (B.Tech, 3)");
@@ -279,6 +287,8 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   });
 
   const existingRecord = {
+    teamName: "Existing Team",
+    normalizedTeamName: "existing team",
     email: "existing@example.com",
     teamLeadEmail: "existing.lead@example.com",
     normalizedTeamLeadEmail: "existing.lead@example.com",
@@ -300,6 +310,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   await checkRegistrationAvailability(
     {
       query: {
+        teamName: "EXISTING TEAM",
         email: " EXISTING@example.com ",
         teamLeadEmail: "existing.lead@example.com",
         teamLeadPhone: "9876543210",
@@ -310,6 +321,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   );
   assert.equal(conflictRes.statusCode, 200);
   assert.equal(conflictRes.body.available, false);
+  assert.ok(conflictRes.body.conflicts.teamName);
   assert.ok(conflictRes.body.conflicts.email);
   assert.ok(conflictRes.body.conflicts.teamLeadEmail);
   assert.ok(conflictRes.body.conflicts.teamLeadPhone);
@@ -325,6 +337,7 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   await checkRegistrationAvailability(
     {
       query: {
+        teamName: "Fresh Team",
         email: "fresh@example.com",
         teamLeadEmail: "fresh.lead@example.com",
         teamLeadPhone: "9123456780",
@@ -353,4 +366,22 @@ test("Availability endpoint & duplicate phone rejection detect existing email an
   assert.equal(dupPhoneRes.statusCode, 409);
   assert.equal(dupPhoneRes.body.field, "teamLeadPhone");
   assert.match(dupPhoneRes.body.message, /mobile number is already registered/i);
+
+  // 4. Duplicate team name on POST /api/registrations rejected with 409
+  const dupTeamRes = makeRes();
+  await createRegistration(
+    {
+      body: makeValidPayload({
+        teamName: "existing team",
+        email: "new.team@example.com",
+        teamLeadEmail: "new.lead@example.com",
+        teamLeadPhone: "9123456780",
+        alternatePhone: "7777777777",
+      }),
+    },
+    dupTeamRes
+  );
+  assert.equal(dupTeamRes.statusCode, 409);
+  assert.equal(dupTeamRes.body.field, "teamName");
+  assert.match(dupTeamRes.body.message, /team name already exists/i);
 });

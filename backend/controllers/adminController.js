@@ -19,6 +19,7 @@ import {
   cleanText,
   collapseSpaces,
   normalizeEmail,
+  getActiveMemberKeys,
 } from "../utils/registrationValidation.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -445,6 +446,7 @@ export const createAdminRegistration = async (req, res) => {
     const teamLeadEmail = normalizeEmail(body.teamLeadEmail || body.email);
     const email = normalizeEmail(body.email || body.teamLeadEmail);
     const teamName = cleanText(body.teamName);
+    const normalizedTeamName = teamName.toLowerCase();
     const teamLeadName = collapseSpaces(body.teamLeadName);
     const teamLeadPhone = String(body.teamLeadPhone ?? "").trim();
     const rawAlternatePhone = String(body.alternatePhone ?? "").trim();
@@ -487,6 +489,17 @@ export const createAdminRegistration = async (req, res) => {
       });
     }
 
+    const teamSizeStr = String(body.teamSize || "4");
+    for (const key of getActiveMemberKeys(teamSizeStr)) {
+      const yr = cleanText(body[`member${key}Year`]);
+      if (yr && !/\d/.test(yr)) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${key} academic year must contain at least one number.`,
+        });
+      }
+    }
+
     const ticketId =
       body.ticketId?.trim().toUpperCase() ||
       `HIVE-2027-${randomBytes(4).toString("hex").toUpperCase()}`;
@@ -495,7 +508,7 @@ export const createAdminRegistration = async (req, res) => {
       ticketId,
       email,
       teamName,
-      normalizedTeamName: teamName.toLowerCase(),
+      normalizedTeamName,
       teamLeadName,
       teamLeadPhone,
       teamLeadEmail,
@@ -549,6 +562,13 @@ export const createAdminRegistration = async (req, res) => {
     if (isDbConnected()) {
       const existing = await Registration.findOne({
         $or: [
+          { normalizedTeamName },
+          {
+            teamName: {
+              $regex: `^${teamName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+              $options: "i",
+            },
+          },
           { normalizedTeamLeadEmail: { $in: emailCandidates } },
           { teamLeadEmail: { $in: emailCandidates } },
           { email: { $in: emailCandidates } },
@@ -557,6 +577,17 @@ export const createAdminRegistration = async (req, res) => {
         ],
       });
       if (existing) {
+        const existingTeamName =
+          String(existing.normalizedTeamName || existing.teamName || "")
+            .toLowerCase()
+            .trim();
+        if (existingTeamName === normalizedTeamName) {
+          return res.status(409).json({
+            success: false,
+            field: "teamName",
+            message: "This team name already exists.",
+          });
+        }
         return res.status(409).json({
           success: false,
           message: "A registration with this email or mobile number already exists.",
@@ -588,14 +619,20 @@ export const createAdminRegistration = async (req, res) => {
         .filter(Boolean)
         .map((v) => String(v).trim());
       return (
+        (r.normalizedTeamName || r.teamName)?.toLowerCase().trim() === normalizedTeamName ||
         emailCandidates.some((em) => recEmails.includes(em)) ||
         phoneCandidates.some((ph) => recPhones.includes(ph))
       );
     });
     if (dup) {
+      const dupTeamName =
+        (dup.normalizedTeamName || dup.teamName)?.toLowerCase().trim() === normalizedTeamName;
       return res.status(409).json({
         success: false,
-        message: "A registration with this email or mobile number already exists.",
+        field: dupTeamName ? "teamName" : undefined,
+        message: dupTeamName
+          ? "This team name already exists."
+          : "A registration with this email or mobile number already exists.",
       });
     }
 
@@ -627,9 +664,16 @@ export const createAdminRegistration = async (req, res) => {
       });
     }
     if (error.code === 11000) {
+      const dupField = Object.keys(error.keyPattern || {})[0] || "";
+      const isTeamNameDup =
+        dupField.toLowerCase().includes("teamname") ||
+        String(error.message || "").toLowerCase().includes("teamname");
       return res.status(409).json({
         success: false,
-        message: "A registration with this email or ticket ID already exists.",
+        field: isTeamNameDup ? "teamName" : undefined,
+        message: isTeamNameDup
+          ? "This team name already exists."
+          : "A registration with this email or ticket ID already exists.",
       });
     }
     return res.status(500).json({
