@@ -26,6 +26,8 @@ function makeValidPayload(overrides = {}) {
     teamLeadName: "  Aarav   Sharma  ",
     teamLeadPhone: "9876543210",
     teamLeadEmail: "  Lead.User@Example.COM ",
+    teamLeadGender: "Male",
+    teamLeadAge: "22",
     teamSize: "4",
     challengeTrack: "OPEN",
     collegeName: "  GADVASU Ludhiana ",
@@ -33,20 +35,31 @@ function makeValidPayload(overrides = {}) {
     alternatePhone: "8765432109",
     collegeType: "Government",
     departmentStream: "Veterinary Science",
+    customDepartmentStream: "",
     referralSource: "GADVASU",
     member2Name: "  Riya Verma ",
+    member2Gender: "Female",
+    member2Age: "21",
     member2Course: " B.V.Sc ",
-    member2Year: " 2nd Year ",
+    member2Year: " 2 ",
     member3Name: " Kabir Singh ",
+    member3Gender: "Male",
+    member3Age: "22",
     member3Course: " B.Tech ",
-    member3Year: " 3rd Year ",
+    member3Year: " 3 ",
     member4Name: " Meera Nair ",
+    member4Gender: "Female",
+    member4Age: "20",
     member4Course: " B.Sc ",
-    member4Year: " 1st Year ",
+    member4Year: " 1 ",
     member5Name: "",
+    member5Gender: "",
+    member5Age: "",
     member5Course: "",
     member5Year: "",
     member6Name: "",
+    member6Gender: "",
+    member6Age: "",
     member6Course: "",
     member6Year: "",
     declarationAccepted: true,
@@ -54,7 +67,7 @@ function makeValidPayload(overrides = {}) {
   };
 }
 
-test("Name & Text validation: min lengths, letters+spaces only in personal names, whitespace rejection", () => {
+test("Name & Text validation: min 4 chars, letters+spaces only in personal names, whitespace rejection", () => {
   const valid = validateRegistrationPayload(makeValidPayload());
   assert.equal(valid.valid, true);
   assert.equal(valid.data.teamName, "VetSynapse");
@@ -62,19 +75,85 @@ test("Name & Text validation: min lengths, letters+spaces only in personal names
   assert.equal(valid.data.email, "teamlead@example.com");
   assert.equal(valid.data.teamLeadEmail, "lead.user@example.com");
 
-  // Team name < 2 chars or whitespace only
-  assert.equal(validateRegistrationPayload(makeValidPayload({ teamName: "A" })).valid, false);
+  // Team name < 4 chars or whitespace only
+  assert.equal(validateRegistrationPayload(makeValidPayload({ teamName: "ABC" })).valid, false);
   assert.equal(validateRegistrationPayload(makeValidPayload({ teamName: "   " })).valid, false);
 
-  // Personal name with digits or special chars or < 2 chars
+  // Personal name with digits, special chars, or < 4 chars
   assert.equal(validateRegistrationPayload(makeValidPayload({ teamLeadName: "Aarav123" })).valid, false);
+  assert.equal(validateRegistrationPayload(makeValidPayload({ teamLeadName: "Ali" })).valid, false);
   assert.equal(validateRegistrationPayload(makeValidPayload({ member2Name: "Riya_Verma" })).valid, false);
-  assert.equal(validateRegistrationPayload(makeValidPayload({ member3Name: "K" })).valid, false);
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member3Name: "Raj" })).valid, false);
   assert.equal(validateRegistrationPayload(makeValidPayload({ member4Name: "   " })).valid, false);
+
+  // 4-letter names are accepted
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member3Name: "Amit" })).valid, true);
 
   // College & course < 2 chars
   assert.equal(validateRegistrationPayload(makeValidPayload({ collegeName: "G" })).valid, false);
   assert.equal(validateRegistrationPayload(makeValidPayload({ member2Course: "B" })).valid, false);
+});
+
+test("Numeric year, gender, age, and custom 'Other' stream validation", () => {
+  // Non-numeric year rejected
+  const badYear = validateRegistrationPayload(makeValidPayload({ member2Year: "2nd Year" }));
+  assert.equal(badYear.valid, false);
+  assert.ok(badYear.errors.member2Year);
+
+  // Numeric 1-6 or 4-digit year accepted
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member2Year: "5" })).valid, true);
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member2Year: "2027" })).valid, true);
+
+  // Gender validation
+  const badGender = validateRegistrationPayload(makeValidPayload({ teamLeadGender: "Unknown" }));
+  assert.equal(badGender.valid, false);
+  assert.ok(badGender.errors.teamLeadGender);
+
+  // Age validation (numeric, 15-80)
+  assert.equal(validateRegistrationPayload(makeValidPayload({ teamLeadAge: "12" })).valid, false);
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member3Age: "abc" })).valid, false);
+  assert.equal(validateRegistrationPayload(makeValidPayload({ member3Age: "85" })).valid, false);
+
+  // Custom stream when "Other" is selected
+  const emptyOther = validateRegistrationPayload(
+    makeValidPayload({ departmentStream: "Other", customDepartmentStream: "" })
+  );
+  assert.equal(emptyOther.valid, false);
+  assert.ok(emptyOther.errors.departmentStream);
+
+  const validOther = validateRegistrationPayload(
+    makeValidPayload({ departmentStream: "Other", customDepartmentStream: "  Microbiology & Robotics  " })
+  );
+  assert.equal(validOther.valid, true);
+  assert.equal(validOther.data.departmentStream, "Microbiology & Robotics");
+
+  // Custom course when "Other" is selected
+  const emptyOtherCourse = validateRegistrationPayload(
+    makeValidPayload({ member2Course: "Other", member2CustomCourse: "" })
+  );
+  assert.equal(emptyOtherCourse.valid, false);
+  assert.ok(emptyOtherCourse.errors.member2Course);
+
+  const validOtherCourse = validateRegistrationPayload(
+    makeValidPayload({ member2Course: "Other", member2CustomCourse: " B.Tech Biotechnology " })
+  );
+  assert.equal(validOtherCourse.valid, true);
+  assert.equal(validOtherCourse.data.member2Course, "B.Tech Biotechnology");
+
+  // Indian state & city validation
+  assert.equal(
+    validateRegistrationPayload(makeValidPayload({ cityState: "jiji" })).valid,
+    false
+  );
+  assert.equal(
+    validateRegistrationPayload(makeValidPayload({ cityState: "Los Angeles, California" })).valid,
+    false
+  );
+  const splitIndianLoc = validateRegistrationPayload(
+    makeValidPayload({ state: "punjab", city: "Other", customCity: "Mullanpur" })
+  );
+  assert.equal(splitIndianLoc.valid, true);
+  assert.equal(splitIndianLoc.data.cityState, "Mullanpur, Punjab");
 });
 
 test("Indian mobile validation: strictly /^[6-9]\\d{9}$/, rejects letters, spaces, and symbols", () => {
@@ -143,11 +222,15 @@ test("Team member validation: teamSize 4-6, member 5/6 fields, and no duplicate 
     makeValidPayload({
       teamSize: "6",
       member5Name: "Dev Patel",
+      member5Gender: "Male",
+      member5Age: "21",
       member5Course: "B.Tech",
-      member5Year: "2nd",
+      member5Year: "2",
       member6Name: "Neha Gupta",
+      member6Gender: "Female",
+      member6Age: "22",
       member6Course: "B.V.Sc",
-      member6Year: "4th",
+      member6Year: "4",
     })
   );
   assert.equal(valid6.valid, true);
@@ -179,6 +262,8 @@ test("Frontend step validators enforce matching rules and preserve clean payload
   const form = makeValidPayload({
     teamSize: "5",
     member5Name: "  Nikhil   Joshi ",
+    member5Gender: "Male",
+    member5Age: "21",
     member5Course: " B.Tech ",
     member5Year: " 3 ",
   });
@@ -193,9 +278,25 @@ test("Frontend step validators enforce matching rules and preserve clean payload
   assert.ok(validateStep3Data({ ...form, member5Name: "Aarav Sharma" }).member5Name);
   assert.ok(validateStep4Data({ ...form, declarationAccepted: false }).declaration);
 
-  const normalized = buildNormalizedSubmissionPayload(form, "Member 5: Nikhil Joshi (B.Tech, 3)");
+  const normalized = buildNormalizedSubmissionPayload(
+    {
+      ...form,
+      state: "Punjab",
+      city: "Ludhiana",
+      member2Course: "Other",
+      member2CustomCourse: "B.V.Sc Honors",
+    },
+    "Member 5: Nikhil Joshi (B.Tech, 3)"
+  );
   assert.equal(normalized.teamLeadEmail, "lead.user@example.com");
   assert.equal(normalized.member5Name, "Nikhil Joshi");
+  assert.equal(normalized.cityState, "Ludhiana, Punjab");
+  assert.equal(normalized.member2Course, "B.V.Sc Honors");
+  assert.ok(validateStep2Data({ ...form, state: "InvalidState", city: "Test" }).state);
+  assert.ok(
+    validateStep3Data({ ...form, member2Course: "Other", member2CustomCourse: "" })
+      .member2CustomCourse
+  );
 });
 
 test("Backend controller rejects invalid payloads (400) and handles duplicate email & MongoDB 11000 (409)", async (t) => {

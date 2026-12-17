@@ -11,9 +11,6 @@ import {
   MapPin,
   Clock,
   Loader2,
-  Printer,
-  Download,
-  QrCode,
   Database,
   Check,
   Mail,
@@ -21,9 +18,17 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PROBLEM_STATEMENTS } from '../data/problemStatementsData';
-import { generateAndDownloadPass } from '../utils/generatePassImage';
 import { HiveLogoMark, PashuVaaniIcon } from '../components/BrandMarks';
 import {
+  ALLOWED_GENDERS,
+  COURSE_OPTIONS,
+  INDIAN_STATES,
+  STREAM_OPTIONS,
+  digitsOnly,
+  getCitiesForState,
+  resolveCityState,
+  resolveCourse,
+  resolveDepartmentStream,
   EMAIL_REGEX,
   INDIAN_MOBILE_REGEX,
   normalizeEmail,
@@ -43,7 +48,7 @@ const STEPS = [
   { num: 1, title: 'Squad Identity', sub: 'Team name, lead & track' },
   { num: 2, title: 'Campus & Stream', sub: 'College, city & department' },
   { num: 3, title: 'Team Roster', sub: 'Members 2 to 4 (or 5–6)' },
-  { num: 4, title: 'Confirm & Mint', sub: 'Review & get your pass' },
+  { num: 4, title: 'Confirm & Submit', sub: 'Review & submit registration' },
 ];
 
 // Build the roster list dynamically based on team size (4, 5, or 6 members)
@@ -80,30 +85,51 @@ export default function Registration() {
     teamLeadName: '',
     teamLeadPhone: '',
     teamLeadEmail: '',
+    teamLeadGender: '',
+    teamLeadAge: '',
     teamSize: '4',
     challengeTrack: initialTrack,
 
     collegeName: '',
+    state: '',
+    city: '',
+    customCity: '',
     cityState: '',
     alternatePhone: '',
     collegeType: 'Government',
     departmentStream: 'Veterinary Science',
+    customDepartmentStream: '',
     referralSource: 'GADVASU',
 
     member2Name: '',
+    member2Gender: '',
+    member2Age: '',
     member2Course: '',
+    member2CustomCourse: '',
     member2Year: '',
     member3Name: '',
+    member3Gender: '',
+    member3Age: '',
     member3Course: '',
+    member3CustomCourse: '',
     member3Year: '',
     member4Name: '',
+    member4Gender: '',
+    member4Age: '',
     member4Course: '',
+    member4CustomCourse: '',
     member4Year: '',
     member5Name: '',
+    member5Gender: '',
+    member5Age: '',
     member5Course: '',
+    member5CustomCourse: '',
     member5Year: '',
     member6Name: '',
+    member6Gender: '',
+    member6Age: '',
     member6Course: '',
+    member6CustomCourse: '',
     member6Year: '',
     additionalMembers: '',
 
@@ -219,12 +245,44 @@ export default function Registration() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    let nextValue = type === 'checkbox' ? checked : value;
+
+    if (name === 'teamLeadPhone' || name === 'alternatePhone') {
+      nextValue = digitsOnly(value, 10);
+    } else if (name === 'teamLeadAge' || /^member[2-6]Age$/.test(name)) {
+      nextValue = digitsOnly(value, 2);
+    } else if (/^member[2-6]Year$/.test(name)) {
+      nextValue = digitsOnly(value, 4);
+    }
+
+    const courseMatch = name.match(/^member([2-6])Course$/);
+
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: nextValue,
+      ...(name === 'state' ? { city: '', customCity: '' } : {}),
+      ...(name === 'city' && nextValue !== 'Other' ? { customCity: '' } : {}),
+      ...(name === 'departmentStream' && nextValue !== 'Other'
+        ? { customDepartmentStream: '' }
+        : {}),
+      ...(courseMatch && nextValue !== 'Other'
+        ? { [`member${courseMatch[1]}CustomCourse`]: '' }
+        : {}),
     }));
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+    if (name === 'state' && (errors.city || errors.customCity)) {
+      setErrors((prev) => ({ ...prev, city: '', customCity: '' }));
+    }
+    if (name === 'city' && errors.customCity) {
+      setErrors((prev) => ({ ...prev, customCity: '' }));
+    }
+    if (name === 'departmentStream' && errors.customDepartmentStream) {
+      setErrors((prev) => ({ ...prev, customDepartmentStream: '' }));
+    }
+    if (courseMatch && errors[`member${courseMatch[1]}CustomCourse`]) {
+      setErrors((prev) => ({ ...prev, [`member${courseMatch[1]}CustomCourse`]: '' }));
     }
     if (availabilityErrors[name]) {
       setAvailabilityErrors((prev) => {
@@ -251,13 +309,20 @@ export default function Registration() {
   };
 
   const activeRosterSlots = getRosterSlots(formData.teamSize);
+  const resolvedStream = resolveDepartmentStream(formData);
+  const resolvedCityState = resolveCityState(formData);
+  const member2ResolvedCourse = resolveCourse(formData.member2Course, formData.member2CustomCourse);
+  const member3ResolvedCourse = resolveCourse(formData.member3Course, formData.member3CustomCourse);
+  const member4ResolvedCourse = resolveCourse(formData.member4Course, formData.member4CustomCourse);
+  const member5ResolvedCourse = resolveCourse(formData.member5Course, formData.member5CustomCourse);
+  const member6ResolvedCourse = resolveCourse(formData.member6Course, formData.member6CustomCourse);
 
   const computedAdditionalMembers = [
     (formData.teamSize === '5' || formData.teamSize === '6') && formData.member5Name.trim()
-      ? `Member 5: ${formData.member5Name.trim()} (${formData.member5Course.trim()}, ${formData.member5Year.trim()})`
+      ? `Member 5: ${formData.member5Name.trim()} (${formData.member5Gender || '-'}, ${formData.member5Age || '-'}, ${member5ResolvedCourse}, Yr ${formData.member5Year.trim()})`
       : '',
     formData.teamSize === '6' && formData.member6Name.trim()
-      ? `Member 6: ${formData.member6Name.trim()} (${formData.member6Course.trim()}, ${formData.member6Year.trim()})`
+      ? `Member 6: ${formData.member6Name.trim()} (${formData.member6Gender || '-'}, ${formData.member6Age || '-'}, ${member6ResolvedCourse}, Yr ${formData.member6Year.trim()})`
       : '',
   ]
     .filter(Boolean)
@@ -432,22 +497,22 @@ export default function Registration() {
       formBody.append('entry.2131613112', formData.teamLeadEmail || formData.email);
       formBody.append('entry.1022219137', formData.teamSize);
       formBody.append('entry.519042696', formData.collegeName);
-      formBody.append('entry.1288262673', formData.cityState);
+      formBody.append('entry.1288262673', resolvedCityState);
       formBody.append('entry.51752298', formData.alternatePhone);
       formBody.append('entry.494793203', formData.member2Name);
-      formBody.append('entry.1169937770', formData.member2Course);
+      formBody.append('entry.1169937770', member2ResolvedCourse);
       formBody.append('entry.1471410789', formData.member2Year);
       formBody.append('entry.1630175185', formData.member3Name);
-      formBody.append('entry.181503089', formData.member3Course);
+      formBody.append('entry.181503089', member3ResolvedCourse);
       formBody.append('entry.375554815', formData.member3Year);
       formBody.append('entry.405935015', formData.member4Name);
-      formBody.append('entry.211630648', formData.member4Course);
+      formBody.append('entry.211630648', member4ResolvedCourse);
       formBody.append('entry.2023611595', formData.member4Year);
       if (computedAdditionalMembers) {
         formBody.append('entry.1160661774', computedAdditionalMembers);
       }
       formBody.append('entry.1234486029', formData.collegeType);
-      formBody.append('entry.501653192', formData.departmentStream);
+      formBody.append('entry.501653192', resolvedStream || formData.departmentStream);
       formBody.append('entry.31589602', formData.referralSource);
       formBody.append('entry.1361262751', formData.detailsCorrect || 'Yes');
       formBody.append('entry.357741873', formData.agreeParticipate || 'Yes');
@@ -505,24 +570,30 @@ export default function Registration() {
   if (isSubmitted) {
     return (
       <div className="min-h-screen py-10 lg:py-16 px-4 sm:px-6 lg:px-8 cyber-bg flex items-center justify-center overflow-x-hidden">
-        <div className="max-w-4xl w-full space-y-6">
-          <div className="no-print glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/40 text-center space-y-4">
+        <div className="max-w-3xl w-full space-y-6">
+          <div className="glass-card rounded-3xl p-6 sm:p-8 border border-[#00F0FF]/40 text-center space-y-5">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400 flex items-center justify-center text-emerald-400">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
-            <h2 className="text-2xl sm:text-4xl font-black text-[#FFFFFF] font-display">
-              REGISTRATION CONFIRMED!
-            </h2>
+            <div className="space-y-2">
+              <h2 className="text-2xl sm:text-4xl font-black text-[#FFFFFF] font-display">
+                REGISTRATION CONFIRMED!
+              </h2>
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#080C14] border border-[#00F0FF]/40 text-xs font-mono">
+                <span className="text-[#94A3B8]">REFERENCE ID:</span>
+                <strong className="text-[#00F0FF] tracking-wider">{ticketId}</strong>
+              </div>
+            </div>
 
             {/* Direct Multi-Channel Sync Success Badge (MongoDB + Google Form + Email) */}
             <div className="p-4 sm:p-5 rounded-2xl bg-[#080C14]/90 border border-emerald-500/40 text-left space-y-2.5 shadow-[0_0_25px_rgba(16,185,129,0.15)] max-w-2xl mx-auto">
               <div className="flex items-center gap-2.5 text-xs sm:text-sm font-mono font-bold text-emerald-400">
                 <Database className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
-                <span>SAVED TO MONGODB, GOOGLE FORM & EMAILED TO ORGANIZERS</span>
+                <span>SAVED TO MONGODB, GOOGLE FORM &amp; EMAILED TO ORGANIZERS</span>
               </div>
               <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form & Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
+                Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form &amp; Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
               </p>
               <div className="pt-2 border-t border-emerald-500/20 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-emerald-400/90">
                 <span className="flex items-center gap-1.5">
@@ -544,32 +615,50 @@ export default function Registration() {
               </div>
             </div>
 
-            {/* Prominent Direct Download & Print Action Buttons */}
+            {/* Submitted Registration Summary */}
+            <div className="max-w-2xl mx-auto text-left p-4 sm:p-5 rounded-2xl bg-[#080C14]/75 border border-white/10 space-y-3 text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div>
+                  <span className="text-[10px] text-[#818CF8] uppercase block">Registered Team</span>
+                  <strong className="text-base text-white font-display">{formData.teamName}</strong>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-[#0F172A] border border-white/15 text-[11px] text-[#00F0FF]">
+                  {formData.challengeTrack || 'OPEN'} · {formData.teamSize} Members
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <span className="text-[10px] text-[#818CF8] uppercase block">Team Leader</span>
+                  <div className="text-white font-bold">{formData.teamLeadName}</div>
+                  <div className="text-[#94A3B8] text-[11px]">
+                    {formData.teamLeadPhone} · {formData.teamLeadEmail || formData.email}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[10px] text-[#818CF8] uppercase block">Institution</span>
+                  <div className="text-white font-bold">{formData.collegeName}</div>
+                  <div className="text-[#94A3B8] text-[11px]">
+                    {resolvedCityState} · {resolvedStream}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-[#E2E8F0]">
+                <div className="truncate"><strong className="text-[#00F0FF]">1.</strong> {formData.teamLeadName} (Lead)</div>
+                <div className="truncate"><strong className="text-[#00F0FF]">2.</strong> {formData.member2Name} ({member2ResolvedCourse})</div>
+                <div className="truncate"><strong className="text-[#00F0FF]">3.</strong> {formData.member3Name} ({member3ResolvedCourse})</div>
+                <div className="truncate"><strong className="text-[#00F0FF]">4.</strong> {formData.member4Name} ({member4ResolvedCourse})</div>
+                {additionalMembersSummary && (
+                  <div className="sm:col-span-2 text-[#CBD5E1] pt-1 border-t border-white/10">
+                    <strong className="text-[#00F0FF]">+ Additional:</strong> {additionalMembersSummary}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                onClick={() => {
-                  generateAndDownloadPass({ ticketId, formData });
-                  confetti({
-                    particleCount: 80,
-                    spread: 75,
-                    origin: { y: 0.6 },
-                    colors: ['#00F0FF', '#818CF8', '#10B981', '#FFFFFF'],
-                  });
-                }}
-                className="w-full sm:w-auto px-8 py-4 rounded-full font-black bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] hover:text-white electric-glow transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-xl group"
-              >
-                <Download className="w-4 h-4 text-[#080C14] group-hover:text-white transition-colors" />
-                <span>Download Official Pass (PNG)</span>
-              </button>
-
-              <button
-                onClick={() => window.print()}
-                className="w-full sm:w-auto px-6 py-4 rounded-full font-bold bg-[#0F172A] border border-[#00F0FF]/40 text-[#FFFFFF] hover:bg-[#1E293B] transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
-              >
-                <Printer className="w-4 h-4 text-[#00F0FF]" />
-                <span>Print / Save as PDF</span>
-              </button>
-
               <a
                 href={`mailto:hivethehackthone@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
 `HIVE 2K27 OFFICIAL REGISTRATION DETAILS
@@ -585,15 +674,15 @@ Email: ${formData.teamLeadEmail || formData.email}
 
 INSTITUTION & LOCATION:
 College / University: ${formData.collegeName}
-City / State: ${formData.cityState}
+City / State: ${resolvedCityState}
 Alternate Phone: ${formData.alternatePhone || 'N/A'}
-Department / Stream: ${formData.departmentStream || 'N/A'}
+Department / Stream: ${resolvedStream || 'N/A'}
 
 SQUAD ROSTER:
 - Leader: ${formData.teamLeadName} (${formData.teamLeadPhone})
-- Member 2: ${formData.member2Name || 'N/A'} (${formData.member2Course || ''} ${formData.member2Year || ''})
-- Member 3: ${formData.member3Name || 'N/A'} (${formData.member3Course || ''} ${formData.member3Year || ''})
-- Member 4: ${formData.member4Name || 'N/A'} (${formData.member4Course || ''} ${formData.member4Year || ''})
+- Member 2: ${formData.member2Name || 'N/A'} (${member2ResolvedCourse || ''} Yr ${formData.member2Year || ''})
+- Member 3: ${formData.member3Name || 'N/A'} (${member3ResolvedCourse || ''} Yr ${formData.member3Year || ''})
+- Member 4: ${formData.member4Name || 'N/A'} (${member4ResolvedCourse || ''} Yr ${formData.member4Year || ''})
 ${additionalMembersSummary ? `- Additional Members: ${additionalMembersSummary}\n` : ''}
 Sent to hivethehackthone@gmail.com
 `
@@ -606,111 +695,8 @@ Sent to hivethehackthone@gmail.com
             </div>
           </div>
 
-          {/* Printable Pass */}
-          <div className="preserve-white printable-pass-container glass-card rounded-3xl p-6 sm:p-8 border-2 border-[#00F0FF] relative overflow-hidden shadow-[0_0_50px_rgba(0,198,255,0.3)] bg-gradient-to-br from-[#080C14] via-[#0F172A] to-[#1E293B]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#00F0FF]/30">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#080C14]/90 border border-[#00F0FF]/50 p-1.5 flex items-center justify-center shrink-0">
-                  <HiveLogoMark onDark className="w-full h-full object-contain" alt="HIVE 2K27" />
-                </div>
-                <div>
-                  <div className="text-xl font-black font-display text-white tracking-wider">
-                    HIVE <span className="text-[#00F0FF]">2K27</span>
-                  </div>
-                  <div className="text-[10px] font-mono text-[#818CF8] font-bold">
-                    PASHUVAANI TECH × GADVASU, LUDHIANA
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#10B981]/40 text-[11px] font-mono font-bold text-emerald-300">
-                  ✓ VERIFIED SQUAD PASS
-                </span>
-                <span className="px-3 py-1 rounded-full bg-[#080C14] border border-white/20 text-[11px] font-mono font-bold text-white">
-                  {formData.challengeTrack || 'OPEN'}
-                </span>
-              </div>
-            </div>
-
-            <div className="py-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-8 space-y-4">
-                <div>
-                  <span className="text-[10px] font-mono text-[#818CF8] uppercase tracking-wider block font-bold">
-                    REGISTERED TEAM SQUAD
-                  </span>
-                  <h3 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight">
-                    {formData.teamName || 'HIVE INNOVATORS'}
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-                  <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-0.5">
-                    <span className="text-[10px] text-[#818CF8] block uppercase">Team Leader</span>
-                    <span className="text-white font-bold text-sm truncate block">{formData.teamLeadName}</span>
-                    <span className="text-[#94A3B8] text-[11px] block">{formData.teamLeadPhone}</span>
-                    <span className="text-[#94A3B8] text-[11px] truncate block">
-                      {formData.teamLeadEmail || formData.email}
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-0.5">
-                    <span className="text-[10px] text-[#818CF8] block uppercase">Institution</span>
-                    <span className="text-white font-bold text-sm truncate block">{formData.collegeName}</span>
-                    <span className="text-[#94A3B8] text-[11px] block">{formData.cityState}</span>
-                    <span className="text-[#00F0FF] text-[11px] block">{formData.collegeType}</span>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-[#080C14]/80 border border-white/10 space-y-2 text-xs font-mono">
-                  <div className="text-[10px] text-[#818CF8] uppercase font-bold flex items-center justify-between">
-                    <span>Squad Roster ({formData.teamSize} Members)</span>
-                    <span className="text-[#00F0FF]">{formData.departmentStream}</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#E2E8F0]">
-                    <div className="truncate">
-                      <strong className="text-[#00F0FF]">1.</strong> {formData.teamLeadName} (Lead)
-                    </div>
-                    <div className="truncate">
-                      <strong className="text-[#00F0FF]">2.</strong> {formData.member2Name} ({formData.member2Course})
-                    </div>
-                    <div className="truncate">
-                      <strong className="text-[#00F0FF]">3.</strong> {formData.member3Name} ({formData.member3Course})
-                    </div>
-                    <div className="truncate">
-                      <strong className="text-[#00F0FF]">4.</strong> {formData.member4Name} ({formData.member4Course})
-                    </div>
-                    {additionalMembersSummary && (
-                      <div className="sm:col-span-2 text-[#CBD5E1] pt-1 border-t border-white/10">
-                        <strong className="text-[#00F0FF]">+ Additional:</strong> {additionalMembersSummary}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-[#080C14] border border-[#00F0FF]/40 text-center space-y-3">
-                <div className="w-24 h-24 rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg">
-                  <QrCode className="w-20 h-20 text-[#080C14]" />
-                </div>
-                <div>
-                  <span className="text-[9px] font-mono text-[#94A3B8] uppercase tracking-widest block">
-                    OFFICIAL TICKET ID
-                  </span>
-                  <span className="text-sm font-black font-mono text-[#00F0FF] tracking-wider">
-                    {ticketId}
-                  </span>
-                </div>
-                <div className="w-full pt-2 border-t border-white/10 text-[10px] font-mono text-[#818CF8]">
-                  <div>DATES: TBA</div>
-                  <div className="text-white font-bold">GADVASU CAMPUS</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Navigation Links (Hidden in print) */}
-          <div className="no-print pt-2 flex flex-wrap items-center justify-center gap-4">
+          {/* Bottom Navigation Links */}
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
             <Link
               to="/"
               className="px-6 py-3 rounded-full font-bold bg-[#0F172A] border border-white/20 text-white hover:bg-[#1E293B] transition-all text-xs font-mono uppercase tracking-wider"
@@ -746,20 +732,20 @@ Sent to hivethehackthone@gmail.com
         <input type="hidden" name="entry.2131613112" value={formData.teamLeadEmail || formData.email} />
         <input type="hidden" name="entry.1022219137" value={formData.teamSize} />
         <input type="hidden" name="entry.519042696" value={formData.collegeName} />
-        <input type="hidden" name="entry.1288262673" value={formData.cityState} />
+        <input type="hidden" name="entry.1288262673" value={resolvedCityState} />
         <input type="hidden" name="entry.51752298" value={formData.alternatePhone} />
         <input type="hidden" name="entry.494793203" value={formData.member2Name} />
-        <input type="hidden" name="entry.1169937770" value={formData.member2Course} />
+        <input type="hidden" name="entry.1169937770" value={member2ResolvedCourse} />
         <input type="hidden" name="entry.1471410789" value={formData.member2Year} />
         <input type="hidden" name="entry.1630175185" value={formData.member3Name} />
-        <input type="hidden" name="entry.181503089" value={formData.member3Course} />
+        <input type="hidden" name="entry.181503089" value={member3ResolvedCourse} />
         <input type="hidden" name="entry.375554815" value={formData.member3Year} />
         <input type="hidden" name="entry.405935015" value={formData.member4Name} />
-        <input type="hidden" name="entry.211630648" value={formData.member4Course} />
+        <input type="hidden" name="entry.211630648" value={member4ResolvedCourse} />
         <input type="hidden" name="entry.2023611595" value={formData.member4Year} />
         <input type="hidden" name="entry.1160661774" value={computedAdditionalMembers || ''} />
         <input type="hidden" name="entry.1234486029" value={formData.collegeType} />
-        <input type="hidden" name="entry.501653192" value={formData.departmentStream} />
+        <input type="hidden" name="entry.501653192" value={resolvedStream || formData.departmentStream} />
         <input type="hidden" name="entry.31589602" value={formData.referralSource} />
         <input type="hidden" name="entry.1361262751" value={formData.detailsCorrect || 'Yes'} />
         <input type="hidden" name="entry.357741873" value={formData.agreeParticipate || 'Yes'} />
@@ -1017,6 +1003,8 @@ Sent to hivethehackthone@gmail.com
                           </label>
                           <input
                             type="tel"
+                            inputMode="numeric"
+                            pattern="[6-9][0-9]{9}"
                             name="teamLeadPhone"
                             value={formData.teamLeadPhone}
                             onChange={handleChange}
@@ -1034,7 +1022,50 @@ Sent to hivethehackthone@gmail.com
                           )}
                         </div>
 
-                        <div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                              Lead Gender <span className="text-[#00F0FF]">*</span>
+                            </label>
+                            <select
+                              name="teamLeadGender"
+                              value={formData.teamLeadGender}
+                              onChange={handleChange}
+                              className="w-full px-3 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                            >
+                              <option value="">Select</option>
+                              {ALLOWED_GENDERS.map((g) => (
+                                <option key={g} value={g}>
+                                  {g}
+                                </option>
+                              ))}
+                            </select>
+                            {errors.teamLeadGender && (
+                              <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadGender}</p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                              Lead Age <span className="text-[#00F0FF]">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              name="teamLeadAge"
+                              value={formData.teamLeadAge}
+                              onChange={handleChange}
+                              maxLength={2}
+                              placeholder="15–80"
+                              className="w-full px-3 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                            />
+                            {errors.teamLeadAge && (
+                              <p className="text-rose-400 text-[11px] mt-1">{errors.teamLeadAge}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-2">
                           <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
                             Mission Track
                           </label>
@@ -1131,25 +1162,74 @@ Sent to hivethehackthone@gmail.com
 
                         <div>
                           <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
-                            City &amp; State <span className="text-[#00F0FF]">*</span>
+                            State / UT (India) <span className="text-[#00F0FF]">*</span>
                           </label>
-                          <input
-                            type="text"
-                            name="cityState"
-                            value={formData.cityState}
+                          <select
+                            name="state"
+                            value={formData.state}
                             onChange={handleChange}
-                            placeholder="Ludhiana, Punjab"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
-                          />
-                          {errors.cityState && <p className="text-rose-400 text-[11px] mt-1">{errors.cityState}</p>}
+                          >
+                            <option value="">Select Indian State / UT</option>
+                            {INDIAN_STATES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.state && <p className="text-rose-400 text-[11px] mt-1">{errors.state}</p>}
                         </div>
 
                         <div>
                           <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
-                            Alternate Mobile <span className="text-[#00F0FF]">*</span>
+                            City / District (India) <span className="text-[#00F0FF]">*</span>
+                          </label>
+                          <select
+                            name="city"
+                            value={formData.city}
+                            onChange={handleChange}
+                            disabled={!formData.state}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF] disabled:opacity-50"
+                          >
+                            <option value="">
+                              {formData.state ? 'Select City' : 'Select State first'}
+                            </option>
+                            {getCitiesForState(formData.state).map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.city && <p className="text-rose-400 text-[11px] mt-1">{errors.city}</p>}
+                        </div>
+
+                        {formData.city === 'Other' && (
+                          <div className="sm:col-span-2">
+                            <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                              Write City / Town Name ({formData.state}) <span className="text-[#00F0FF]">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              name="customCity"
+                              value={formData.customCity}
+                              onChange={handleChange}
+                              placeholder="Enter valid city or town name"
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                            />
+                            {errors.customCity && (
+                              <p className="text-rose-400 text-[11px] mt-1">{errors.customCity}</p>
+                            )}
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                            Alternate Mobile (10-digit) <span className="text-[#00F0FF]">*</span>
                           </label>
                           <input
                             type="tel"
+                            inputMode="numeric"
+                            pattern="[6-9][0-9]{9}"
                             name="alternatePhone"
                             value={formData.alternatePhone}
                             onChange={handleChange}
@@ -1184,9 +1264,9 @@ Sent to hivethehackthone@gmail.com
                           </select>
                         </div>
 
-                        <div>
+                        <div className={formData.departmentStream === 'Other' ? 'sm:col-span-1' : 'sm:col-span-2'}>
                           <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
-                            Primary Stream
+                            Primary Stream <span className="text-[#00F0FF]">*</span>
                           </label>
                           <select
                             name="departmentStream"
@@ -1194,13 +1274,35 @@ Sent to hivethehackthone@gmail.com
                             onChange={handleChange}
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           >
-                            <option value="Veterinary Science">Veterinary Science</option>
-                            <option value="Engineering">Engineering</option>
-                            <option value="Computer Science / IT">Computer Science / IT</option>
-                            <option value="Biotechnology">Biotechnology</option>
-                            <option value="Life Sciences">Life Sciences</option>
+                            {STREAM_OPTIONS.map((stream) => (
+                              <option key={stream} value={stream}>
+                                {stream}
+                              </option>
+                            ))}
                           </select>
+                          {errors.departmentStream && (
+                            <p className="text-rose-400 text-[11px] mt-1">{errors.departmentStream}</p>
+                          )}
                         </div>
+
+                        {formData.departmentStream === 'Other' && (
+                          <div>
+                            <label className="block text-[11px] font-mono font-bold text-[#CBD5E1] mb-1">
+                              Write Your Stream <span className="text-[#00F0FF]">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              name="customDepartmentStream"
+                              value={formData.customDepartmentStream}
+                              onChange={handleChange}
+                              placeholder="e.g. Microbiology, Design..."
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
+                            />
+                            {errors.customDepartmentStream && (
+                              <p className="text-rose-400 text-[11px] mt-1">{errors.customDepartmentStream}</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1247,52 +1349,115 @@ Sent to hivethehackthone@gmail.com
                       </div>
 
                       <div className="space-y-3">
-                        {activeRosterSlots.map(({ key, label }) => (
-                          <div key={key} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
-                            <div className="sm:col-span-2 pt-2 text-[11px] font-mono font-bold text-[#00F0FF]">
-                              {label}
+                        {activeRosterSlots.map(({ key, label }) => {
+                          const isOtherCourse = formData[`member${key}Course`] === 'Other';
+                          return (
+                            <div key={key} className="p-3.5 rounded-2xl bg-[#080C14]/55 border border-white/10 space-y-2.5">
+                              <div className="text-[11px] font-mono font-bold text-[#00F0FF]">
+                                {label}
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                                <div className="sm:col-span-6">
+                                  <input
+                                    type="text"
+                                    name={`member${key}Name`}
+                                    value={formData[`member${key}Name`]}
+                                    onChange={handleChange}
+                                    placeholder="Full Name (min 4 letters) *"
+                                    className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                  />
+                                  {errors[`member${key}Name`] && (
+                                    <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Name`]}</p>
+                                  )}
+                                </div>
+                                <div className="sm:col-span-3">
+                                  <select
+                                    name={`member${key}Gender`}
+                                    value={formData[`member${key}Gender`]}
+                                    onChange={handleChange}
+                                    className="w-full px-2.5 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                  >
+                                    <option value="">Gender *</option>
+                                    {ALLOWED_GENDERS.map((g) => (
+                                      <option key={g} value={g}>
+                                        {g}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {errors[`member${key}Gender`] && (
+                                    <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Gender`]}</p>
+                                  )}
+                                </div>
+                                <div className="sm:col-span-3">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    name={`member${key}Age`}
+                                    value={formData[`member${key}Age`]}
+                                    onChange={handleChange}
+                                    maxLength={2}
+                                    placeholder="Age (15-80) *"
+                                    className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                  />
+                                  {errors[`member${key}Age`] && (
+                                    <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Age`]}</p>
+                                  )}
+                                </div>
+
+                                <div className={isOtherCourse ? 'sm:col-span-4' : 'sm:col-span-8'}>
+                                  <select
+                                    name={`member${key}Course`}
+                                    value={formData[`member${key}Course`]}
+                                    onChange={handleChange}
+                                    className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                  >
+                                    <option value="">Select Course *</option>
+                                    {COURSE_OPTIONS.map((course) => (
+                                      <option key={course} value={course}>
+                                        {course}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {errors[`member${key}Course`] && (
+                                    <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Course`]}</p>
+                                  )}
+                                </div>
+
+                                {isOtherCourse && (
+                                  <div className="sm:col-span-4">
+                                    <input
+                                      type="text"
+                                      name={`member${key}CustomCourse`}
+                                      value={formData[`member${key}CustomCourse`]}
+                                      onChange={handleChange}
+                                      placeholder="Write course name *"
+                                      className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                    />
+                                    {errors[`member${key}CustomCourse`] && (
+                                      <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}CustomCourse`]}</p>
+                                    )}
+                                  </div>
+                                )}
+
+                                <div className="sm:col-span-4">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    name={`member${key}Year`}
+                                    value={formData[`member${key}Year`]}
+                                    onChange={handleChange}
+                                    maxLength={4}
+                                    placeholder="Year (1-6 or 2027) *"
+                                    className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
+                                  />
+                                  {errors[`member${key}Year`] && (
+                                    <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Year`]}</p>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <div className="sm:col-span-4">
-                              <input
-                                type="text"
-                                name={`member${key}Name`}
-                                value={formData[`member${key}Name`]}
-                                onChange={handleChange}
-                                placeholder="Full Name *"
-                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                              />
-                              {errors[`member${key}Name`] && (
-                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Name`]}</p>
-                              )}
-                            </div>
-                            <div className="sm:col-span-4">
-                              <input
-                                type="text"
-                                name={`member${key}Course`}
-                                value={formData[`member${key}Course`]}
-                                onChange={handleChange}
-                                placeholder="Course (BVSc / B.Tech) *"
-                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                              />
-                              {errors[`member${key}Course`] && (
-                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Course`]}</p>
-                              )}
-                            </div>
-                            <div className="sm:col-span-2">
-                              <input
-                                type="text"
-                                name={`member${key}Year`}
-                                value={formData[`member${key}Year`]}
-                                onChange={handleChange}
-                                placeholder="Year *"
-                                className="w-full px-3 py-2 rounded-xl bg-[#080C14] border border-white/15 text-white text-xs focus:outline-none focus:border-[#00F0FF]"
-                              />
-                              {errors[`member${key}Year`] && (
-                                <p className="text-rose-400 text-[10px] mt-0.5">{errors[`member${key}Year`]}</p>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -1334,7 +1499,7 @@ Sent to hivethehackthone@gmail.com
                           Step 04 of 04
                         </span>
                         <h2 className="text-2xl font-black text-white font-display">
-                          Confirm &amp; Mint Your Pass
+                          Confirm &amp; Submit Registration
                         </h2>
                       </div>
 
@@ -1409,7 +1574,7 @@ Sent to hivethehackthone@gmail.com
                         ) : (
                           <>
                             <Sparkles className="w-4 h-4" />
-                            <span>Submit &amp; Get Pass</span>
+                            <span>Submit Registration</span>
                           </>
                         )}
                       </button>

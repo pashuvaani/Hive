@@ -48,6 +48,18 @@ const registrationSchema = new mongoose.Schema(
       lowercase: true
     },
 
+    teamLeadGender: {
+      type: String,
+      default: "",
+      trim: true
+    },
+
+    teamLeadAge: {
+      type: String,
+      default: "",
+      trim: true
+    },
+
     normalizedTeamLeadEmail: {
       type: String,
       trim: true,
@@ -93,14 +105,8 @@ const registrationSchema = new mongoose.Schema(
 
     departmentStream: {
       type: String,
-      enum: [
-        "Veterinary Science",
-        "Engineering",
-        "Computer Science / IT",
-        "Biotechnology",
-        "Life Sciences"
-      ],
-      required: true
+      required: true,
+      trim: true
     },
 
     referralSource: {
@@ -118,22 +124,32 @@ const registrationSchema = new mongoose.Schema(
 
     // Step 3: Team Members
     member2Name: { type: String, required: true, trim: true },
+    member2Gender: { type: String, default: "", trim: true },
+    member2Age: { type: String, default: "", trim: true },
     member2Course: { type: String, required: true, trim: true },
     member2Year: { type: String, required: true, trim: true },
 
     member3Name: { type: String, required: true, trim: true },
+    member3Gender: { type: String, default: "", trim: true },
+    member3Age: { type: String, default: "", trim: true },
     member3Course: { type: String, required: true, trim: true },
     member3Year: { type: String, required: true, trim: true },
 
     member4Name: { type: String, required: true, trim: true },
+    member4Gender: { type: String, default: "", trim: true },
+    member4Age: { type: String, default: "", trim: true },
     member4Course: { type: String, required: true, trim: true },
     member4Year: { type: String, required: true, trim: true },
 
     member5Name: { type: String, default: "", trim: true },
+    member5Gender: { type: String, default: "", trim: true },
+    member5Age: { type: String, default: "", trim: true },
     member5Course: { type: String, default: "", trim: true },
     member5Year: { type: String, default: "", trim: true },
 
     member6Name: { type: String, default: "", trim: true },
+    member6Gender: { type: String, default: "", trim: true },
+    member6Age: { type: String, default: "", trim: true },
     member6Course: { type: String, default: "", trim: true },
     member6Year: { type: String, default: "", trim: true },
 

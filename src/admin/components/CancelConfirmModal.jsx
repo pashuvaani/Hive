@@ -23,46 +23,44 @@ export default function CancelConfirmModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-[22px] bg-white border border-slate-200 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-3xl bg-[#0F172A] border border-slate-700/80 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.75)] overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="h-1 w-full bg-gradient-to-r from-rose-500 to-pink-500" />
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center">
               <Ban className="w-4 h-4" />
             </span>
-            <h3
-              className="text-sm font-bold text-slate-900"
-              style={{ color: '#0F172A' }}
-            >
+            <h3 className="text-sm font-bold text-white">
               Cancel Registration
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 cursor-pointer"
+            className="text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-300 leading-relaxed">
             Are you sure you want to cancel registration for{' '}
-            <span className="font-bold text-slate-900">{registration.teamName}</span>{' '}
-            (<span className="font-mono text-indigo-600">{registration.ticketId}</span>)?
+            <span className="font-bold text-white">{registration.teamName}</span>{' '}
+            (<span className="font-mono text-[#00F0FF]">{registration.ticketId}</span>)?
             You can restore it anytime from the Cancelled tab.
           </p>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+            <label className="block text-[11px] font-semibold text-slate-300 mb-1">
               Cancellation Reason (optional)
             </label>
             <input
@@ -70,7 +68,7 @@ export default function CancelConfirmModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Duplicate entry or team requested withdrawal"
-              className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-rose-400"
+              className="w-full h-9 px-3 rounded-xl bg-[#080C14] border border-slate-700 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
             />
           </div>
 
@@ -78,14 +76,14 @@ export default function CancelConfirmModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+              className="h-9 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer"
             >
               Keep Active
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white preserve-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-70"
+              className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-70"
             >
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Confirm Cancel</span>

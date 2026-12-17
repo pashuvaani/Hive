@@ -6,6 +6,8 @@ interface KineticTypographyLoaderProps {
   onSkip?: () => void;
   showSkip?: boolean;
   onStartAudio?: () => Promise<boolean>;
+  audioNeedsGesture?: boolean;
+  introActive?: boolean;
 }
 
 export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = ({
@@ -13,6 +15,8 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
   onSkip,
   showSkip = true,
   onStartAudio,
+  audioNeedsGesture = false,
+  introActive = false,
 }) => {
   const [progress, setProgress] = useState(0);
   const [currentLabel, setCurrentLabel] = useState('INITIALIZING PROTOCOL');
@@ -85,8 +89,9 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
     };
   }, []);
 
-  // ── Kinetic typography word animation (always plays immediately from frame 1) ──
+  // ── Kinetic typography word animation (starts synchronized once audio is playing/unlocked) ──
   useEffect(() => {
+    if (!introActive) return;
     const loaderText = loaderTextRef.current;
     if (!loaderText) return;
 
@@ -160,7 +165,7 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
       clearTimeout(animationTimeout);
       clearTimeout(wordCycleTimeout);
     };
-  }, [onComplete]);
+  }, [introActive, onComplete]);
 
   const handleSkip = () => {
     onStartAudio?.();
@@ -196,7 +201,7 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
         </svg>
       </div>
 
-      {/* Top bar: Brand Only (Audio button intentionally hidden during intro) */}
+      {/* Top bar: Brand Only (no audio button on intro) */}
       <div className="absolute top-6 left-5 right-5 flex items-center justify-start z-20 pointer-events-none">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg border border-[#00F0FF]/45 bg-[#080C14]/85 p-1 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.35)] flex-shrink-0">
@@ -211,17 +216,34 @@ export const KineticTypographyLoader: React.FC<KineticTypographyLoaderProps> = (
       {/* Status badge */}
       <div className="relative z-10 mb-6 sm:mb-8 flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-[#0F172A]/95 border border-[#00F0FF]/40 text-[11px] sm:text-xs font-mono font-bold text-[#00F0FF] tracking-widest uppercase shadow-[0_0_20px_rgba(0,198,255,0.2)] max-w-full text-center">
         <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-ping shrink-0" />
-        <span className="truncate">{currentLabel}</span>
+        <span className="truncate">
+          {!introActive && audioNeedsGesture ? 'AUDIO READY · CLICK ANYWHERE TO LAUNCH' : currentLabel}
+        </span>
       </div>
 
       {/* Kinetic text container */}
-      <div className="relative z-10 flex items-center justify-center min-h-[120px] sm:min-h-[170px] w-full max-w-full px-2">
-        <h1
-          ref={loaderTextRef}
-          className="text-[2.6rem] sm:text-7xl lg:text-[8.5rem] font-black text-[#FFFFFF] font-display whitespace-nowrap tracking-tight"
-          style={{ textShadow: '0 0 50px rgba(0,198,255,0.45)' }}
-        />
-      </div>
+      {!introActive && audioNeedsGesture ? (
+        <div className="relative z-10 flex flex-col items-center justify-center min-h-[120px] sm:min-h-[170px] w-full max-w-full px-4 text-center space-y-3 cursor-pointer">
+          <h1
+            className="text-[2.4rem] sm:text-6xl lg:text-[6.5rem] font-black text-[#FFFFFF] font-display tracking-tight"
+            style={{ textShadow: '0 0 50px rgba(0,198,255,0.45)' }}
+          >
+            HIVE <span className="text-[#00F0FF]">2K27</span>
+          </h1>
+          <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-[#0F172A]/90 border border-[#00F0FF]/50 text-xs font-mono text-[#00F0FF] tracking-widest uppercase animate-pulse shadow-[0_0_25px_rgba(0,240,255,0.25)]">
+            <span className="w-2 h-2 rounded-full bg-[#00F0FF]" />
+            <span>Click anywhere or press any key to start intro with sound</span>
+          </div>
+        </div>
+      ) : (
+        <div className="relative z-10 flex items-center justify-center min-h-[120px] sm:min-h-[170px] w-full max-w-full px-2">
+          <h1
+            ref={loaderTextRef}
+            className="text-[2.6rem] sm:text-7xl lg:text-[8.5rem] font-black text-[#FFFFFF] font-display whitespace-nowrap tracking-tight"
+            style={{ textShadow: '0 0 50px rgba(0,198,255,0.45)' }}
+          />
+        </div>
+      )}
 
       <p className="relative z-10 text-[11px] sm:text-sm font-mono text-[#818CF8] tracking-[0.2em] sm:tracking-[0.3em] uppercase mt-4 sm:mt-6 font-semibold text-center">
         Health · Innovation · Veterinary · Engineering

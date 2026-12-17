@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
   Download,
@@ -11,6 +11,7 @@ import {
   Clock,
   Loader2,
   X,
+  Users,
 } from 'lucide-react';
 import { formatIstDateTime } from '../adminApi';
 
@@ -19,6 +20,7 @@ export default function RegistrationsView({
   loading,
   filters,
   onFilterChange,
+  onApplyPresetFilter,
   onApplyFilters,
   onResetFilters,
   onOpenNewModal,
@@ -31,6 +33,7 @@ export default function RegistrationsView({
   searchInputRef,
 }) {
   const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const allSelected =
     registrations.length > 0 &&
@@ -50,6 +53,27 @@ export default function RegistrationsView({
     );
   };
 
+  const handleBulkVerify = async () => {
+    const targets = registrations.filter(
+      (r) =>
+        selectedIds.includes(r._id || r.ticketId) &&
+        r.verificationStatus !== 'verified'
+    );
+    if (targets.length === 0) {
+      setSelectedIds([]);
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      for (const rec of targets) {
+        await onToggleVerification(rec, 'verified');
+      }
+      setSelectedIds([]);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const hasActiveFilters =
     Boolean(filters.q) ||
     filters.verificationStatus !== 'all' ||
@@ -57,198 +81,258 @@ export default function RegistrationsView({
     Boolean(filters.from) ||
     Boolean(filters.to);
 
+  const activePreset =
+    filters.registrationStatus === 'cancelled'
+      ? 'cancelled'
+      : filters.registrationStatus === 'all' && filters.verificationStatus === 'all'
+      ? 'all'
+      : filters.registrationStatus === 'active' && filters.verificationStatus === 'pending'
+      ? 'pending'
+      : filters.registrationStatus === 'active' && filters.verificationStatus === 'verified'
+      ? 'verified'
+      : filters.registrationStatus === 'active' && filters.verificationStatus === 'all'
+      ? 'active'
+      : 'custom';
+
+  const presetTabs = [
+    { id: 'active', label: 'All Active', reg: 'active', ver: 'all' },
+    { id: 'pending', label: 'Pending Review', reg: 'active', ver: 'pending' },
+    { id: 'verified', label: 'Verified', reg: 'active', ver: 'verified' },
+    { id: 'cancelled', label: 'Cancelled', reg: 'cancelled', ver: 'all' },
+    { id: 'all', label: 'All Records', reg: 'all', ver: 'all' },
+  ];
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="space-y-5"
+      transition={{ duration: 0.25 }}
+      className="space-y-4"
     >
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[10.5px] font-bold tracking-[0.16em] uppercase text-slate-400">
-            PARTICIPANT RECORDS
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-white font-display leading-tight">
+              Registrations
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/30 text-[11px] font-bold text-[#00F0FF] tabular-nums">
+              {registrations.length}
+            </span>
           </div>
-          <h1
-            className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-slate-900 mt-1 font-display"
-            style={{ color: '#0F172A' }}
-          >
-            Registration Management
-          </h1>
-          <p className="text-[13.5px] text-slate-500 mt-0.5">
-            Search, review and manage HIVE 2K27 teams.
+          <p className="text-[13px] text-slate-400 mt-0.5">
+            Search, verify, inspect, and manage HIVE 2K27 participating squads.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <motion.button
-            whileHover={{ y: -2, scale: 1.01 }}
-            whileTap={{ scale: 0.97 }}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
             type="button"
             onClick={onOpenNewModal}
-            className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] hover:opacity-95 text-white preserve-white text-[13px] font-semibold shadow-[0_8px_22px_-6px_rgba(37,99,235,0.48)] flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-9 px-4 rounded-xl bg-[#00F0FF] hover:bg-[#38BDF8] text-[#080C14] text-[12.5px] font-bold shadow-[0_0_20px_rgba(0,240,255,0.2)] flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Registration</span>
-          </motion.button>
+          </button>
 
-          <motion.button
-            whileHover={{ y: -2, scale: 1.01 }}
-            whileTap={{ scale: 0.97 }}
+          <button
             type="button"
             onClick={onOpenExportModal}
-            className="h-10 px-4 rounded-xl bg-white hover:bg-sky-50/70 hover:border-sky-300 hover:text-[#0284C7] border border-slate-200/90 text-[13px] font-semibold text-slate-700 shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 border border-white/[0.1] text-[12.5px] font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Download className="w-4 h-4 text-slate-500" />
-            <span>Export to Excel</span>
-          </motion.button>
+            <Download className="w-4 h-4 text-[#00F0FF]" />
+            <span>Export Excel</span>
+          </button>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onApplyFilters();
-        }}
-        className="rounded-2xl bg-white/95 border border-slate-200/75 p-3.5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.06)] flex flex-wrap items-center gap-2.5"
-      >
-        {/* Search Input */}
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={filters.q}
-            onChange={(e) => onFilterChange('q', e.target.value)}
-            placeholder="Search ticket, team or email..."
-            className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50/80 focus:bg-white border border-slate-200/80 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10"
-          />
+      {/* Quick View Switcher + Filter Bar */}
+      <div className="rounded-2xl bg-[#0F172A] border border-white/[0.08] p-3.5 space-y-3 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.65)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {presetTabs.map((tab) => {
+              const isSelected = activePreset === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    if (onApplyPresetFilter) {
+                      onApplyPresetFilter({
+                        registrationStatus: tab.reg,
+                        verificationStatus: tab.ver,
+                      });
+                    } else {
+                      onFilterChange('registrationStatus', tab.reg);
+                      onFilterChange('verificationStatus', tab.ver);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#00F0FF] text-[#080C14] font-bold shadow-[0_0_14px_rgba(0,240,255,0.25)]'
+                      : 'text-slate-400 hover:bg-white/[0.05] hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold text-slate-400 hover:text-white hover:bg-white/[0.06] flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Reset filters</span>
+            </button>
+          )}
         </div>
 
-        {/* Verification Filter */}
-        <select
-          value={filters.verificationStatus}
-          onChange={(e) => onFilterChange('verificationStatus', e.target.value)}
-          className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-indigo-400 cursor-pointer"
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onApplyFilters();
+          }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2"
         >
-          <option value="all">All verification</option>
-          <option value="pending">Pending</option>
-          <option value="verified">Verified</option>
-        </select>
+          <div className="relative sm:col-span-2 lg:col-span-5">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={filters.q}
+              onChange={(e) => onFilterChange('q', e.target.value)}
+              placeholder="Search ticket ID, team, leader, email, or city..."
+              className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#080C14] border border-slate-800 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F0FF]"
+            />
+          </div>
 
-        {/* Registration Status Filter */}
-        <select
-          value={filters.registrationStatus}
-          onChange={(e) => onFilterChange('registrationStatus', e.target.value)}
-          className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-indigo-400 cursor-pointer"
-        >
-          <option value="active">Active</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="all">All status</option>
-        </select>
-
-        {/* Date Range */}
-        <input
-          type="date"
-          value={filters.from}
-          onChange={(e) => onFilterChange('from', e.target.value)}
-          aria-label="From date"
-          className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-indigo-400"
-        />
-        <input
-          type="date"
-          value={filters.to}
-          onChange={(e) => onFilterChange('to', e.target.value)}
-          aria-label="To date"
-          className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-indigo-400"
-        />
-
-        <button
-          type="submit"
-          className="h-9 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-[12.5px] font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
-        >
-          Apply
-        </button>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="h-9 px-2.5 rounded-xl text-[12px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center gap-1 transition-colors cursor-pointer"
-            title="Clear filters"
+          <select
+            value={filters.verificationStatus}
+            onChange={(e) => onFilterChange('verificationStatus', e.target.value)}
+            className="h-9 px-3 rounded-xl bg-[#080C14] border border-slate-800 text-[12.5px] font-medium text-slate-200 focus:outline-none focus:border-[#00F0FF] cursor-pointer lg:col-span-2"
           >
-            <X className="w-3.5 h-3.5" />
-            <span>Reset</span>
-          </button>
-        )}
-      </form>
+            <option value="all">All verification</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+          </select>
 
-      {/* Table Card */}
-      <div className="rounded-[22px] bg-white/95 border border-slate-200/75 shadow-[0_12px_34px_-14px_rgba(15,23,42,0.08)] overflow-hidden">
+          <input
+            type="date"
+            value={filters.from}
+            onChange={(e) => onFilterChange('from', e.target.value)}
+            aria-label="From date"
+            className="h-9 px-2.5 rounded-xl bg-[#080C14] border border-slate-800 text-[12px] font-medium text-slate-200 focus:outline-none focus:border-[#00F0FF] [color-scheme:dark] lg:col-span-2"
+          />
+          <input
+            type="date"
+            value={filters.to}
+            onChange={(e) => onFilterChange('to', e.target.value)}
+            aria-label="To date"
+            className="h-9 px-2.5 rounded-xl bg-[#080C14] border border-slate-800 text-[12px] font-medium text-slate-200 focus:outline-none focus:border-[#00F0FF] [color-scheme:dark] lg:col-span-2"
+          />
+
+          <button
+            type="submit"
+            className="h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[12.5px] font-semibold transition-colors cursor-pointer lg:col-span-1"
+          >
+            Apply
+          </button>
+        </form>
+      </div>
+
+      {/* Bulk Selection Bar */}
+      <AnimatePresence>
+        {selectedIds.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="rounded-xl bg-[#0F172A] border border-[#00F0FF]/40 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+          >
+            <span className="text-xs font-semibold">
+              <span className="text-[#00F0FF] font-bold">{selectedIds.length}</span>{' '}
+              {selectedIds.length === 1 ? 'team' : 'teams'} selected
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={handleBulkVerify}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#080C14] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {bulkBusy ? 'Verifying...' : 'Mark Verified'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Clean Responsive 7-Column Table Card */}
+      <div className="rounded-2xl bg-[#0F172A] border border-white/[0.08] overflow-hidden shadow-[0_12px_30px_-14px_rgba(0,0,0,0.65)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[1060px]">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/40">
-                <th className="py-3.5 pl-5 pr-2 w-10">
+              <tr className="border-b border-white/[0.08] bg-[#0B1120]">
+                <th className="py-3 pl-4 pr-2 w-10">
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleSelectAll}
-                    className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="w-3.5 h-3.5 rounded border-slate-600 bg-slate-900 text-[#00F0FF] focus:ring-[#00F0FF] cursor-pointer"
                   />
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  TICKET ID
+                <th className="py-3 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
+                  Team &amp; Ticket
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  REGISTRATION DATE &amp; TIME
+                <th className="py-3 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
+                  Leader &amp; Contact
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  TEAM NAME
+                <th className="py-3 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
+                  Campus &amp; Location
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  TEAM LEADER
+                <th className="py-3 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
+                  Submitted
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  EMAIL / PHONE
+                <th className="py-3 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
+                  Status
                 </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400 text-center">
-                  SIZE
-                </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  COLLEGE
-                </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  VERIFICATION
-                </th>
-                <th className="py-3.5 px-3 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400">
-                  REGISTRATION
-                </th>
-                <th className="py-3.5 pl-3 pr-5 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400 text-right">
-                  ACTIONS
+                <th className="py-3 pl-3 pr-4 text-[10.5px] font-bold tracking-[0.08em] uppercase text-slate-400 text-right">
+                  Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100/90 text-[12.5px]">
+            <tbody className="divide-y divide-white/[0.06] text-[12.5px]">
               {loading ? (
                 <tr>
-                  <td colSpan={11} className="py-16 text-center text-slate-400">
+                  <td colSpan={7} className="py-14 text-center text-slate-400">
                     <div className="inline-flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#00F0FF]" />
                       <span>Loading registrations...</span>
                     </div>
                   </td>
                 </tr>
               ) : registrations.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-16 text-center">
-                    <p className="text-sm font-semibold text-slate-600">
-                      No registrations match the current filters.
+                  <td colSpan={7} className="py-14 text-center">
+                    <div className="w-11 h-11 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <p className="text-sm font-semibold text-slate-200">
+                      No registrations match the current filters
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Try clearing your search or click + Add Registration to add a team.
+                    <p className="text-xs text-slate-500 mt-1">
+                      Try clearing your search or click Add Registration to add a team.
                     </p>
                   </td>
                 </tr>
@@ -258,127 +342,140 @@ export default function RegistrationsView({
                   const isVerified = rec.verificationStatus === 'verified';
                   const isCancelled = rec.registrationStatus === 'cancelled';
                   const isBusy = actionLoadingId === rowId;
+                  const initials = (rec.teamName || 'H')
+                    .trim()
+                    .slice(0, 2)
+                    .toUpperCase();
 
                   return (
                     <motion.tr
                       key={rowId}
-                      initial={{ opacity: 0, y: 6 }}
+                      initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: Math.min(idx * 0.02, 0.25), duration: 0.22 }}
-                      className="hover:bg-slate-50/75 transition-colors"
+                      transition={{ delay: Math.min(idx * 0.015, 0.2), duration: 0.2 }}
+                      className="hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="py-3.5 pl-5 pr-2">
+                      <td className="py-3 pl-4 pr-2">
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(rowId)}
                           onChange={() => toggleSelectOne(rowId)}
-                          className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded border-slate-600 bg-slate-900 text-[#00F0FF] focus:ring-[#00F0FF] cursor-pointer"
                         />
                       </td>
-                      <td className="py-3.5 px-3 font-mono text-[11.5px] font-semibold whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => onViewDetails(rec)}
-                          className="text-[#0284C7] hover:text-[#4F46E5] hover:underline cursor-pointer transition-colors"
-                        >
-                          {rec.ticketId}
-                        </button>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-lg bg-[#00F0FF]/10 border border-[#00F0FF]/25 text-[#00F0FF] flex items-center justify-center text-[11px] font-extrabold shrink-0">
+                            {initials}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white leading-tight truncate max-w-[180px]">
+                              {rec.teamName}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => onViewDetails(rec)}
+                                className="font-mono text-[10.5px] font-semibold text-[#00F0FF] hover:underline cursor-pointer"
+                              >
+                                {rec.ticketId}
+                              </button>
+                              <span className="px-1.5 py-0.2 rounded bg-slate-800 text-[9.5px] font-mono font-semibold text-slate-300">
+                                {rec.challengeTrack || 'OPEN'} · {rec.teamSize}M
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </td>
-                      <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap text-[12px]">
-                        {formatIstDateTime(rec.createdAt)}
-                      </td>
-                      <td className="py-3.5 px-3 font-semibold text-slate-900">
-                        {rec.teamName}
-                      </td>
-                      <td className="py-3.5 px-3 text-slate-600">
-                        {rec.teamLeadName}
-                      </td>
-                      <td className="py-3.5 px-3">
-                        <div className="text-slate-700 font-medium text-[12px] leading-tight">
+                      <td className="py-3 px-3">
+                        <div className="font-semibold text-slate-200 leading-tight">
+                          {rec.teamLeadName}
+                        </div>
+                        <div className="text-slate-400 text-[11px] mt-0.5 truncate max-w-[190px]">
                           {rec.teamLeadEmail || rec.email}
                         </div>
-                        <div className="text-slate-400 text-[11px] mt-0.5 tabular-nums">
+                        <div className="text-slate-500 text-[11px] tabular-nums">
                           {rec.teamLeadPhone}
                         </div>
                       </td>
-                      <td className="py-3.5 px-3 text-center font-semibold text-slate-700 tabular-nums">
-                        {rec.teamSize}
-                      </td>
-                      <td className="py-3.5 px-3 text-slate-500 max-w-[180px] truncate" title={rec.collegeName}>
-                        {rec.collegeName}
-                      </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() =>
-                            onToggleVerification(rec, isVerified ? 'pending' : 'verified')
-                          }
-                          title="Click to toggle verification status"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                            isVerified
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200/80 hover:bg-amber-100'
-                          }`}
+                      <td className="py-3 px-3">
+                        <div
+                          className="font-medium text-slate-200 truncate max-w-[200px]"
+                          title={rec.collegeName}
                         >
-                          {isVerified ? (
-                            <CheckCircle2 className="w-3 h-3" />
-                          ) : (
-                            <Clock className="w-3 h-3" />
-                          )}
-                          <span>{isVerified ? 'Verified' : 'Pending'}</span>
-                        </motion.button>
+                          {rec.collegeName || '—'}
+                        </div>
+                        <div className="text-slate-400 text-[11px] mt-0.5 truncate max-w-[200px]">
+                          {rec.cityState && rec.cityState !== 'Not Specified'
+                            ? rec.cityState
+                            : rec.departmentStream || '—'}
+                        </div>
                       </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                            isCancelled
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                          }`}
-                        >
-                          {isCancelled ? 'Cancelled' : 'Submitted'}
-                        </span>
+                      <td className="py-3 px-3 text-slate-400 whitespace-nowrap text-[11px]">
+                        {formatIstDateTime(rec.createdAt)}
                       </td>
-                      <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
                           <motion.button
-                            whileHover={{ scale: 1.12 }}
-                            whileTap={{ scale: 0.92 }}
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.97 }}
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              onToggleVerification(rec, isVerified ? 'pending' : 'verified')
+                            }
+                            title="Click to toggle verification status"
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer border ${
+                              isVerified
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+                            }`}
+                          >
+                            {isVerified ? (
+                              <CheckCircle2 className="w-3 h-3" />
+                            ) : (
+                              <Clock className="w-3 h-3" />
+                            )}
+                            <span>{isVerified ? 'Verified' : 'Pending'}</span>
+                          </motion.button>
+                          {isCancelled && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                              Cancelled
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <button
                             type="button"
                             onClick={() => onViewDetails(rec)}
-                            title="View details"
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0284C7] hover:bg-sky-50 transition-colors cursor-pointer"
+                            title="View full team details"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#00F0FF] hover:bg-slate-800 transition-colors cursor-pointer"
                           >
                             <Eye className="w-4 h-4" />
-                          </motion.button>
+                          </button>
 
                           {!isCancelled ? (
-                            <motion.button
-                              whileHover={{ scale: 1.12 }}
-                              whileTap={{ scale: 0.92 }}
+                            <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => onRequestCancel(rec)}
                               title="Cancel registration"
-                              className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
                             >
                               <Ban className="w-4 h-4" />
-                            </motion.button>
+                            </button>
                           ) : (
-                            <motion.button
-                              whileHover={{ scale: 1.12 }}
-                              whileTap={{ scale: 0.92 }}
+                            <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => onRestoreRegistration(rec)}
                               title="Restore registration"
-                              className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
                             >
                               <RotateCcw className="w-4 h-4" />
-                            </motion.button>
+                            </button>
                           )}
                         </div>
                       </td>

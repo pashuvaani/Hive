@@ -35,20 +35,29 @@ const field = (label, value) => ({
 });
 
 const formatRosterText = (registration) => {
+  const formatMemberMeta = (gender, age, course, year) => {
+    const bio = [gender, age ? `Age ${age}` : ""].filter(Boolean).join(", ");
+    const academic = [course, year ? `Yr ${year}` : ""].filter(Boolean).join(", ");
+    return [bio, academic].filter(Boolean).join(" · ");
+  };
+
+  const leadBio = [registration.teamLeadGender, registration.teamLeadAge ? `Age ${registration.teamLeadAge}` : ""]
+    .filter(Boolean)
+    .join(", ");
   const lines = [
-    `Team Leader: ${formatValue(registration.teamLeadName)}`,
-    `Member 2: ${formatValue(registration.member2Name)} — ${formatValue(registration.member2Course)}, ${formatValue(registration.member2Year)}`,
-    `Member 3: ${formatValue(registration.member3Name)} — ${formatValue(registration.member3Course)}, ${formatValue(registration.member3Year)}`,
-    `Member 4: ${formatValue(registration.member4Name)} — ${formatValue(registration.member4Course)}, ${formatValue(registration.member4Year)}`,
+    `Team Leader: ${formatValue(registration.teamLeadName)}${leadBio ? ` (${escapeSlackText(leadBio)})` : ""}`,
+    `Member 2: ${formatValue(registration.member2Name)} — ${formatValue(formatMemberMeta(registration.member2Gender, registration.member2Age, registration.member2Course, registration.member2Year))}`,
+    `Member 3: ${formatValue(registration.member3Name)} — ${formatValue(formatMemberMeta(registration.member3Gender, registration.member3Age, registration.member3Course, registration.member3Year))}`,
+    `Member 4: ${formatValue(registration.member4Name)} — ${formatValue(formatMemberMeta(registration.member4Gender, registration.member4Age, registration.member4Course, registration.member4Year))}`,
   ];
   if (registration.member5Name || Number(registration.teamSize) >= 5) {
     lines.push(
-      `Member 5: ${formatValue(registration.member5Name)} — ${formatValue(registration.member5Course)}, ${formatValue(registration.member5Year)}`
+      `Member 5: ${formatValue(registration.member5Name)} — ${formatValue(formatMemberMeta(registration.member5Gender, registration.member5Age, registration.member5Course, registration.member5Year))}`
     );
   }
   if (registration.member6Name || Number(registration.teamSize) >= 6) {
     lines.push(
-      `Member 6: ${formatValue(registration.member6Name)} — ${formatValue(registration.member6Course)}, ${formatValue(registration.member6Year)}`
+      `Member 6: ${formatValue(registration.member6Name)} — ${formatValue(formatMemberMeta(registration.member6Gender, registration.member6Age, registration.member6Course, registration.member6Year))}`
     );
   }
   lines.push(`Additional Members: ${formatValue(registration.additionalMembers)}`);

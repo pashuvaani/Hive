@@ -16,10 +16,15 @@ import {
   EMAIL_REGEX,
   INDIAN_MOBILE_REGEX,
   PERSONAL_NAME_REGEX,
+  ALLOWED_GENDERS,
+  isValidAge,
+  isValidNumericYear,
+  resolveCourse,
   cleanText,
   collapseSpaces,
   normalizeEmail,
 } from "../utils/registrationValidation.js";
+import { resolveAndValidateIndianLocation } from "../utils/indiaLocations.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -449,6 +454,13 @@ export const createAdminRegistration = async (req, res) => {
     const teamLeadPhone = String(body.teamLeadPhone ?? "").trim();
     const rawAlternatePhone = String(body.alternatePhone ?? "").trim();
     const alternatePhone = rawAlternatePhone || teamLeadPhone;
+    const teamLeadGender = cleanText(body.teamLeadGender);
+    const teamLeadAge = cleanText(body.teamLeadAge);
+    const rawStream = cleanText(body.departmentStream);
+    const departmentStream =
+      rawStream === "Other"
+        ? collapseSpaces(body.customDepartmentStream)
+        : collapseSpaces(rawStream) || "Veterinary Science";
 
     if (!teamLeadEmail || !teamName || !teamLeadName || !teamLeadPhone) {
       return res.status(400).json({
@@ -456,16 +468,28 @@ export const createAdminRegistration = async (req, res) => {
         message: "Team name, team leader name, email, and phone are required.",
       });
     }
-    if (teamName.length < 2) {
+    if (teamName.length < 4) {
       return res.status(400).json({
         success: false,
-        message: "Team name must be at least 2 characters.",
+        message: "Team name must be at least 4 characters.",
       });
     }
-    if (teamLeadName.length < 2 || !PERSONAL_NAME_REGEX.test(teamLeadName)) {
+    if (teamLeadName.length < 4 || !PERSONAL_NAME_REGEX.test(teamLeadName)) {
       return res.status(400).json({
         success: false,
-        message: "Team leader name must be at least 2 characters (letters and spaces only).",
+        message: "Team leader name must be at least 4 characters (letters and spaces only).",
+      });
+    }
+    if (teamLeadGender && !ALLOWED_GENDERS.includes(teamLeadGender)) {
+      return res.status(400).json({
+        success: false,
+        message: "Team leader gender must be Male, Female, or Other.",
+      });
+    }
+    if (teamLeadAge && !isValidAge(teamLeadAge)) {
+      return res.status(400).json({
+        success: false,
+        message: "Team leader age must be a valid number between 15 and 80.",
       });
     }
     if (!EMAIL_REGEX.test(teamLeadEmail)) {
@@ -477,14 +501,81 @@ export const createAdminRegistration = async (req, res) => {
     if (!INDIAN_MOBILE_REGEX.test(teamLeadPhone)) {
       return res.status(400).json({
         success: false,
-        message: "Phone must be a valid 10-digit Indian mobile number (starts with 6-9).",
+        message: "Phone must be a valid 10-digit Indian mobile number (starts with 6-9, numeric only).",
       });
     }
     if (rawAlternatePhone && !INDIAN_MOBILE_REGEX.test(rawAlternatePhone)) {
       return res.status(400).json({
         success: false,
-        message: "Alternate phone must be a valid 10-digit Indian mobile number (starts with 6-9).",
+        message: "Alternate phone must be a valid 10-digit Indian mobile number (starts with 6-9, numeric only).",
       });
+    }
+    if (!departmentStream || departmentStream.length < 2 || departmentStream.toLowerCase() === "other") {
+      return res.status(400).json({
+        success: false,
+        message: "Please specify a valid department / stream.",
+      });
+    }
+
+    const hasLocationInput = Boolean(
+      cleanText(body.state) || cleanText(body.city) || cleanText(body.cityState)
+    );
+    let resolvedCityState = "Not Specified";
+    if (hasLocationInput) {
+      const loc = resolveAndValidateIndianLocation({
+        state: body.state,
+        city: body.city,
+        customCity: body.customCity,
+        cityState: body.cityState,
+      });
+      if (!loc.valid) {
+        return res.status(400).json({
+          success: false,
+          message: loc.error,
+        });
+      }
+      resolvedCityState = loc.cityState;
+    }
+
+    const resolvedMemberCourses = {};
+    for (const num of [2, 3, 4, 5, 6]) {
+      const mName = collapseSpaces(body[`member${num}Name`]);
+      const mGender = cleanText(body[`member${num}Gender`]);
+      const mAge = cleanText(body[`member${num}Age`]);
+      const mRawCourse = cleanText(body[`member${num}Course`]);
+      const mCourse = resolveCourse(mRawCourse, body[`member${num}CustomCourse`]);
+      const mYear = cleanText(body[`member${num}Year`]);
+      if (mName && (mName.length < 4 || !PERSONAL_NAME_REGEX.test(mName))) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${num} name must be at least 4 characters (letters and spaces only).`,
+        });
+      }
+      if (mGender && !ALLOWED_GENDERS.includes(mGender)) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${num} gender must be Male, Female, or Other.`,
+        });
+      }
+      if (mAge && !isValidAge(mAge)) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${num} age must be a valid number between 15 and 80.`,
+        });
+      }
+      if (mRawCourse === "Other" && (!mCourse || mCourse.toLowerCase() === "other")) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${num} custom course is required when Other is selected.`,
+        });
+      }
+      if (mYear && !isValidNumericYear(mYear)) {
+        return res.status(400).json({
+          success: false,
+          message: `Member ${num} year must be numeric (1-6 or 4-digit year).`,
+        });
+      }
+      resolvedMemberCourses[num] = mCourse;
     }
 
     const ticketId =
@@ -500,37 +591,49 @@ export const createAdminRegistration = async (req, res) => {
       teamLeadPhone,
       teamLeadEmail,
       normalizedTeamLeadEmail: teamLeadEmail,
+      teamLeadGender: teamLeadGender || "",
+      teamLeadAge: teamLeadAge || "",
       teamSize: String(body.teamSize || "4"),
       challengeTrack: cleanText(body.challengeTrack) || "OPEN",
       collegeName: cleanText(body.collegeName) || "Not Specified",
-      cityState: cleanText(body.cityState) || "Not Specified",
+      cityState: resolvedCityState,
       alternatePhone,
       collegeType: body.collegeType || "Government",
-      departmentStream: body.departmentStream || "Veterinary Science",
+      departmentStream,
       referralSource: body.referralSource || "GADVASU",
-      member2Name: collapseSpaces(body.member2Name) || "Member 2",
-      member2Course: cleanText(body.member2Course) || "B.V.Sc / B.Tech",
+      member2Name: collapseSpaces(body.member2Name) || "Member Two",
+      member2Gender: cleanText(body.member2Gender),
+      member2Age: cleanText(body.member2Age),
+      member2Course: resolvedMemberCourses[2] || "BVSc & AH",
       member2Year: cleanText(body.member2Year) || "1",
-      member3Name: collapseSpaces(body.member3Name) || "Member 3",
-      member3Course: cleanText(body.member3Course) || "B.V.Sc / B.Tech",
+      member3Name: collapseSpaces(body.member3Name) || "Member Three",
+      member3Gender: cleanText(body.member3Gender),
+      member3Age: cleanText(body.member3Age),
+      member3Course: resolvedMemberCourses[3] || "BVSc & AH",
       member3Year: cleanText(body.member3Year) || "1",
-      member4Name: collapseSpaces(body.member4Name) || "Member 4",
-      member4Course: cleanText(body.member4Course) || "B.V.Sc / B.Tech",
+      member4Name: collapseSpaces(body.member4Name) || "Member Four",
+      member4Gender: cleanText(body.member4Gender),
+      member4Age: cleanText(body.member4Age),
+      member4Course: resolvedMemberCourses[4] || "BVSc & AH",
       member4Year: cleanText(body.member4Year) || "1",
       member5Name: collapseSpaces(body.member5Name) || "",
-      member5Course: cleanText(body.member5Course) || "",
+      member5Gender: cleanText(body.member5Gender) || "",
+      member5Age: cleanText(body.member5Age) || "",
+      member5Course: resolvedMemberCourses[5] || "",
       member5Year: cleanText(body.member5Year) || "",
       member6Name: collapseSpaces(body.member6Name) || "",
-      member6Course: cleanText(body.member6Course) || "",
+      member6Gender: cleanText(body.member6Gender) || "",
+      member6Age: cleanText(body.member6Age) || "",
+      member6Course: resolvedMemberCourses[6] || "",
       member6Year: cleanText(body.member6Year) || "",
       additionalMembers:
         cleanText(body.additionalMembers) ||
         [
           cleanText(body.member5Name)
-            ? `Member 5: ${collapseSpaces(body.member5Name)} (${cleanText(body.member5Course) || "-"}, ${cleanText(body.member5Year) || "-"})`
+            ? `Member 5: ${collapseSpaces(body.member5Name)} (${cleanText(body.member5Gender) || "-"}, ${cleanText(body.member5Age) || "-"}, ${resolvedMemberCourses[5] || "-"}, Yr ${cleanText(body.member5Year) || "-"})`
             : "",
           cleanText(body.member6Name)
-            ? `Member 6: ${collapseSpaces(body.member6Name)} (${cleanText(body.member6Course) || "-"}, ${cleanText(body.member6Year) || "-"})`
+            ? `Member 6: ${collapseSpaces(body.member6Name)} (${cleanText(body.member6Gender) || "-"}, ${cleanText(body.member6Age) || "-"}, ${resolvedMemberCourses[6] || "-"}, Yr ${cleanText(body.member6Year) || "-"})`
             : "",
         ]
           .filter(Boolean)
@@ -855,6 +958,8 @@ export const exportRegistrationsExcel = async (req, res) => {
       "Registration Date & Time (IST)": formatIstDateTime(rec.createdAt),
       "Team Name": rec.teamName || "",
       "Team Leader": rec.teamLeadName || "",
+      "Team Lead Gender": rec.teamLeadGender || "",
+      "Team Lead Age": rec.teamLeadAge || "",
       "Team Lead Email": rec.teamLeadEmail || rec.email || "",
       "Team Lead Phone": rec.teamLeadPhone || "",
       "Alternate Phone": rec.alternatePhone || "",
@@ -866,18 +971,28 @@ export const exportRegistrationsExcel = async (req, res) => {
       "Department / Stream": rec.departmentStream || "",
       "Referral Source": rec.referralSource || "",
       "Member 2 Name": rec.member2Name || "",
+      "Member 2 Gender": rec.member2Gender || "",
+      "Member 2 Age": rec.member2Age || "",
       "Member 2 Course": rec.member2Course || "",
       "Member 2 Year": rec.member2Year || "",
       "Member 3 Name": rec.member3Name || "",
+      "Member 3 Gender": rec.member3Gender || "",
+      "Member 3 Age": rec.member3Age || "",
       "Member 3 Course": rec.member3Course || "",
       "Member 3 Year": rec.member3Year || "",
       "Member 4 Name": rec.member4Name || "",
+      "Member 4 Gender": rec.member4Gender || "",
+      "Member 4 Age": rec.member4Age || "",
       "Member 4 Course": rec.member4Course || "",
       "Member 4 Year": rec.member4Year || "",
       "Member 5 Name": rec.member5Name || "",
+      "Member 5 Gender": rec.member5Gender || "",
+      "Member 5 Age": rec.member5Age || "",
       "Member 5 Course": rec.member5Course || "",
       "Member 5 Year": rec.member5Year || "",
       "Member 6 Name": rec.member6Name || "",
+      "Member 6 Gender": rec.member6Gender || "",
+      "Member 6 Age": rec.member6Age || "",
       "Member 6 Course": rec.member6Course || "",
       "Member 6 Year": rec.member6Year || "",
       "Additional Members (5 & 6)": rec.additionalMembers || "",

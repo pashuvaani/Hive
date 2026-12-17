@@ -64,12 +64,12 @@ export async function sendRegistrationEmailNotification(registration) {
     const extraMemberLines = [];
     if (registration.member5Name) {
       extraMemberLines.push(
-        `\nMember 5: ${registration.member5Name}\nCourse: ${registration.member5Course || "-"}\nYear: ${registration.member5Year || "-"}`
+        `\nMember 5: ${registration.member5Name}\nGender: ${registration.member5Gender || "-"} | Age: ${registration.member5Age || "-"}\nCourse: ${registration.member5Course || "-"}\nYear: ${registration.member5Year || "-"}`
       );
     }
     if (registration.member6Name) {
       extraMemberLines.push(
-        `\nMember 6: ${registration.member6Name}\nCourse: ${registration.member6Course || "-"}\nYear: ${registration.member6Year || "-"}`
+        `\nMember 6: ${registration.member6Name}\nGender: ${registration.member6Gender || "-"} | Age: ${registration.member6Age || "-"}\nCourse: ${registration.member6Course || "-"}\nYear: ${registration.member6Year || "-"}`
       );
     }
 
@@ -84,6 +84,7 @@ Team Size: ${registration.teamSize}
 
 TEAM LEADER
 Name: ${registration.teamLeadName}
+Gender: ${registration.teamLeadGender || "-"} | Age: ${registration.teamLeadAge || "-"}
 Email: ${registration.teamLeadEmail || registration.email}
 Phone: ${registration.teamLeadPhone}
 
@@ -96,14 +97,17 @@ Department: ${registration.departmentStream}
 TEAM MEMBERS
 
 Member 2: ${registration.member2Name}
+Gender: ${registration.member2Gender || "-"} | Age: ${registration.member2Age || "-"}
 Course: ${registration.member2Course}
 Year: ${registration.member2Year}
 
 Member 3: ${registration.member3Name}
+Gender: ${registration.member3Gender || "-"} | Age: ${registration.member3Age || "-"}
 Course: ${registration.member3Course}
 Year: ${registration.member3Year}
 
 Member 4: ${registration.member4Name}
+Gender: ${registration.member4Gender || "-"} | Age: ${registration.member4Age || "-"}
 Course: ${registration.member4Course}
 Year: ${registration.member4Year}${extraMemberLines.join("")}
 

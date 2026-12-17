@@ -7,8 +7,12 @@ import {
   CalendarDays,
   Ban,
   Activity,
+  ArrowRight,
+  Plus,
+  Eye,
 } from 'lucide-react';
 import { DailyTrendsChart, StatusDonutChart } from './AdminCharts';
+import { formatIstDateTime } from '../adminApi';
 
 export default function DashboardView({
   data,
@@ -19,6 +23,9 @@ export default function DashboardView({
   onToDateChange,
   onApplyRange,
   onNavigateTab,
+  recentRegistrations = [],
+  onViewDetails,
+  onOpenNewModal,
 }) {
   const stats = data?.stats || {
     total: 0,
@@ -37,114 +44,122 @@ export default function DashboardView({
     pendingPct: 0,
   };
 
+  const recentList = recentRegistrations.slice(0, 4);
+
   const kpiCards = [
     {
-      label: 'TOTAL REGISTRATIONS',
+      label: 'Total Teams',
       value: stats.total,
+      sub: `${stats.active ?? Math.max(0, stats.total - stats.cancelled)} active squads`,
       icon: Users,
-      iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-100',
-      orbColor: 'bg-indigo-50/70',
+      topAccent: 'from-[#00F0FF] to-[#38BDF8]',
+      iconBg: 'bg-[#00F0FF]/10 border-[#00F0FF]/25 text-[#00F0FF]',
       onClick: () => onNavigateTab('registrations'),
     },
     {
-      label: 'VERIFIED',
+      label: 'Verified',
       value: stats.verified,
+      sub: `${verification.verifiedPct}% of active`,
       icon: CheckCircle2,
-      iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-      orbColor: 'bg-emerald-50/70',
+      topAccent: 'from-emerald-400 to-teal-400',
+      iconBg: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400',
       onClick: () => onNavigateTab('registrations'),
     },
     {
-      label: 'PENDING VERIFICATION',
+      label: 'Pending Review',
       value: stats.pending,
+      sub: stats.pending > 0 ? 'Open review queue →' : 'All caught up',
+      highlightSub: stats.pending > 0,
       icon: Clock,
-      iconBg: 'bg-amber-50 text-amber-600 border-amber-100',
-      orbColor: 'bg-amber-50/70',
+      topAccent: 'from-amber-400 to-orange-400',
+      iconBg: 'bg-amber-500/10 border-amber-500/25 text-amber-400',
       onClick: () => onNavigateTab('registrations'),
     },
     {
-      label: "TODAY'S REGISTRATIONS",
+      label: 'Today (IST)',
       value: stats.today,
+      sub: 'Submitted today',
       icon: CalendarDays,
-      iconBg: 'bg-purple-50 text-purple-600 border-purple-100',
-      orbColor: 'bg-purple-50/70',
+      topAccent: 'from-[#818CF8] to-violet-400',
+      iconBg: 'bg-[#818CF8]/10 border-[#818CF8]/25 text-[#818CF8]',
       onClick: () => onNavigateTab('registrations'),
     },
     {
-      label: 'CANCELLED REGISTRATIONS',
+      label: 'Cancelled',
       value: stats.cancelled,
+      sub: 'Archived entries',
       icon: Ban,
-      iconBg: 'bg-rose-50 text-rose-500 border-rose-100',
-      orbColor: 'bg-rose-50/70',
+      topAccent: 'from-rose-400 to-pink-500',
+      iconBg: 'bg-rose-500/10 border-rose-500/25 text-rose-400',
       onClick: () => onNavigateTab('cancelled'),
     },
   ];
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="space-y-6"
+      transition={{ duration: 0.25 }}
+      className="space-y-5"
     >
-      {/* Header + Date Range Picker */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      {/* Header + Controls Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div>
-          <div className="text-[10.5px] font-bold tracking-[0.16em] uppercase text-slate-400">
-            HIVE 2K27 · REGISTRATION OPERATIONS
-          </div>
-          <h1
-            className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-slate-900 mt-1 font-display"
-            style={{ color: '#0F172A' }}
-          >
+          <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-white font-display leading-tight">
             Dashboard overview
           </h1>
-          <p className="text-[13.5px] text-slate-500 mt-0.5">
-            A live view of participant registrations and verification.
+          <p className="text-[13px] text-slate-400 mt-0.5">
+            Live participant metrics, daily trends, and verification queue.
           </p>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onApplyRange();
-          }}
-          className="flex flex-wrap items-end gap-2.5"
-        >
-          <div>
-            <label className="block text-[10px] font-bold tracking-wider uppercase text-slate-400 mb-1">
-              FROM
-            </label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onApplyRange();
+            }}
+            className="flex flex-wrap items-center gap-1.5 bg-[#0F172A] border border-white/[0.08] rounded-xl p-1"
+          >
             <input
               type="date"
               value={fromDate}
               onChange={(e) => onFromDateChange(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 shadow-xs focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10"
+              aria-label="From date"
+              className="h-8 px-2.5 rounded-lg bg-[#080C14] border border-slate-800 focus:border-[#00F0FF] text-[12px] font-medium text-slate-200 focus:outline-none [color-scheme:dark]"
             />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold tracking-wider uppercase text-slate-400 mb-1">
-              TO
-            </label>
+            <span className="text-slate-600 text-xs">–</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => onToDateChange(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-white border border-slate-200/90 text-[12.5px] font-medium text-slate-700 shadow-xs focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10"
+              aria-label="To date"
+              className="h-8 px-2.5 rounded-lg bg-[#080C14] border border-slate-800 focus:border-[#00F0FF] text-[12px] font-medium text-slate-200 focus:outline-none [color-scheme:dark]"
             />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-9 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-[12.5px] font-semibold text-slate-700 shadow-xs transition-all cursor-pointer active:scale-[0.98]"
-          >
-            {loading ? 'Loading...' : 'Apply range'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-[12px] font-semibold text-slate-100 transition-colors cursor-pointer"
+            >
+              {loading ? '...' : 'Apply'}
+            </button>
+          </form>
+
+          {onOpenNewModal && (
+            <button
+              type="button"
+              onClick={onOpenNewModal}
+              className="h-10 px-4 rounded-xl bg-[#00F0FF] hover:bg-[#38BDF8] text-[#080C14] text-[12.5px] font-bold shadow-[0_0_20px_rgba(0,240,255,0.2)] flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Team</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* 5 Clean KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
         {kpiCards.map((card, idx) => {
           const Icon = card.icon;
           return (
@@ -152,30 +167,39 @@ export default function DashboardView({
               key={card.label}
               type="button"
               onClick={card.onClick}
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.05, duration: 0.35 }}
-              whileHover={{ y: -3, transition: { duration: 0.18 } }}
-              className="group relative overflow-hidden text-left rounded-[20px] bg-white/95 border border-slate-200/75 p-5 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.08)] hover:shadow-[0_14px_34px_-12px_rgba(79,70,229,0.16)] transition-shadow cursor-pointer"
+              transition={{ delay: idx * 0.03, duration: 0.25 }}
+              whileHover={{ y: -2, transition: { duration: 0.14 } }}
+              className="group relative overflow-hidden text-left rounded-2xl bg-[#0F172A] border border-white/[0.08] hover:border-[#00F0FF]/40 p-4 transition-all cursor-pointer shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)]"
             >
-              {/* Decorative Bottom-Right Quarter Circle */}
-              <div
-                className={`pointer-events-none absolute -bottom-7 -right-7 w-24 h-24 rounded-full ${card.orbColor} transition-transform duration-300 group-hover:scale-110`}
+              <span
+                className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${card.topAccent} opacity-80`}
               />
-
-              <div className="relative z-10 flex items-start justify-between gap-2">
-                <span className="text-[10px] font-bold tracking-[0.09em] uppercase text-slate-400 leading-snug">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {card.label}
                 </span>
                 <span
-                  className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBg}`}
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${card.iconBg}`}
                 >
-                  <Icon className="w-4 h-4" strokeWidth={2} />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={2} />
                 </span>
               </div>
 
-              <div className="relative z-10 mt-3 text-[28px] font-extrabold text-slate-900 leading-none font-display tabular-nums">
-                {card.value}
+              <div className="mt-3 flex flex-col gap-1">
+                <span className="text-[28px] font-extrabold text-white leading-none font-display tabular-nums">
+                  {card.value}
+                </span>
+                <span
+                  className={`text-[11.5px] font-semibold truncate ${
+                    card.highlightSub
+                      ? 'text-amber-300 group-hover:text-amber-200'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {card.sub}
+                </span>
               </div>
             </motion.button>
           );
@@ -183,78 +207,154 @@ export default function DashboardView({
       </div>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Daily Registration Trends */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.18, duration: 0.35 }}
-          className="lg:col-span-8 rounded-[22px] bg-white/95 border border-slate-200/75 p-6 shadow-[0_10px_32px_-14px_rgba(15,23,42,0.08)]"
+          transition={{ delay: 0.1, duration: 0.28 }}
+          className="lg:col-span-8 rounded-2xl bg-[#0F172A] border border-white/[0.08] p-5 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.65)]"
         >
-          <div className="flex items-start justify-between gap-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+          <div className="flex items-center justify-between gap-4 mb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#00F0FF]/10 border border-[#00F0FF]/25 flex items-center justify-center text-[#00F0FF]">
                 <Activity className="w-4 h-4" />
               </div>
               <div>
-                <h2
-                  className="text-[15px] font-bold text-slate-900"
-                  style={{ color: '#0F172A' }}
-                >
+                <h2 className="text-[14.5px] font-bold text-white leading-tight">
                   Daily registration trends
                 </h2>
                 <p className="text-[11.5px] text-slate-400">
-                  Submissions by day · India Standard Time
+                  Submissions grouped by India Standard Time
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500">
-              <span className="w-2 h-2 rounded-full bg-[#6D5BD0]" />
-              <span>Registrations</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#080C14] border border-white/[0.08] text-[11px] font-semibold text-slate-300">
+              <span className="w-2 h-2 rounded-full bg-[#00F0FF]" />
+              <span>Teams</span>
             </div>
           </div>
 
-          <DailyTrendsChart data={data?.dailyTrends || []} />
+          <DailyTrendsChart data={data?.dailyTrends || []} heightPx={225} />
         </motion.div>
 
         {/* Verification Status Donut */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.24, duration: 0.35 }}
-          className="lg:col-span-4 rounded-[22px] bg-white/95 border border-slate-200/75 p-6 shadow-[0_10px_32px_-14px_rgba(15,23,42,0.08)] flex flex-col justify-between"
+          transition={{ delay: 0.14, duration: 0.28 }}
+          className="lg:col-span-4 rounded-2xl bg-[#0F172A] border border-white/[0.08] p-5 flex flex-col justify-between shadow-[0_12px_30px_-14px_rgba(0,0,0,0.65)]"
         >
           <div>
-            <h2
-              className="text-[15px] font-bold text-slate-900"
-              style={{ color: '#0F172A' }}
-            >
+            <h2 className="text-[14.5px] font-bold text-white leading-tight">
               Verification status
             </h2>
             <p className="text-[11.5px] text-slate-400 mt-0.5">
-              Verified vs pending registrations
+              Verified vs pending active squads
             </p>
           </div>
 
           <StatusDonutChart
             total={verification.totalActive}
-            centerSubtitle="registrations"
+            centerSubtitle="active teams"
             segments={[
               {
                 label: 'Verified',
                 value: verification.verified,
                 pct: verification.verifiedPct,
-                color: '#5EC89A',
+                color: '#10B981',
               },
               {
                 label: 'Pending',
                 value: verification.pending,
                 pct: verification.pendingPct,
-                color: '#9E8CE2',
+                color: '#F59E0B',
               },
             ]}
           />
         </motion.div>
+      </div>
+
+      {/* Compact Recent Registrations Strip (up to 4 cards) */}
+      <div className="rounded-2xl bg-[#0F172A] border border-white/[0.08] p-4 sm:p-5 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.65)] space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[14.5px] font-bold text-white leading-tight">
+              Recent submissions
+            </h2>
+            <p className="text-[11.5px] text-slate-400 mt-0.5">
+              Latest teams awaiting or cleared for HIVE 2K27
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('registrations')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#080C14] hover:bg-slate-800 border border-white/[0.08] text-xs font-semibold text-[#00F0FF] transition-colors cursor-pointer"
+          >
+            <span>Manage all</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {recentList.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400 rounded-xl bg-[#080C14]/60 border border-dashed border-slate-800">
+            No registrations recorded yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {recentList.map((rec) => {
+              const isVerified = rec.verificationStatus === 'verified';
+              return (
+                <div
+                  key={rec._id || rec.ticketId}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#080C14]/75 border border-white/[0.06] hover:border-[#00F0FF]/35 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-white truncate">
+                        {rec.teamName}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#0F172A] border border-white/10 font-mono text-[10px] text-[#00F0FF] shrink-0">
+                        {rec.ticketId}
+                      </span>
+                    </div>
+                    <div className="text-[11.5px] text-slate-400 truncate mt-0.5">
+                      {rec.teamLeadName} · {rec.collegeName || '—'}
+                      {rec.cityState && rec.cityState !== 'Not Specified'
+                        ? ` (${rec.cityState})`
+                        : ''}
+                    </div>
+                    <div className="text-[10.5px] text-slate-500 mt-0.5">
+                      {formatIstDateTime(rec.createdAt)}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                        isVerified
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      }`}
+                    >
+                      {isVerified ? 'Verified' : 'Pending'}
+                    </span>
+                    {onViewDetails && (
+                      <button
+                        type="button"
+                        onClick={() => onViewDetails(rec)}
+                        className="w-8 h-8 rounded-lg bg-[#0F172A] hover:bg-slate-800 border border-white/10 flex items-center justify-center text-slate-300 hover:text-[#00F0FF] transition-colors cursor-pointer"
+                        title="Inspect team"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </motion.div>
   );

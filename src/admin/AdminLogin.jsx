@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, Mail, Lock, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { adminApi, setAdminSession } from './adminApi';
 
 export default function AdminLogin() {
@@ -33,147 +33,149 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="admin-portal relative min-h-screen w-full overflow-hidden flex items-center justify-center px-4 py-10 bg-[#F4F5FB] text-slate-900">
-      {/* Soft Ethereal Ambient Gradient & Rings (matching reference) */}
+    <div className="admin-portal preserve-white relative min-h-screen w-full overflow-hidden flex flex-col items-center justify-center px-4 py-10 bg-[#080C14] text-slate-100">
+      {/* Subtle Grid + Ambient Aura */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ scale: [1, 1.06, 1], opacity: [0.55, 0.75, 0.55] }}
-          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-36 -left-32 w-[560px] h-[560px] rounded-full bg-gradient-to-br from-[#BAE6FD]/70 via-[#C7D2FE]/60 to-transparent blur-3xl"
-        />
-        <motion.div
-          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.65, 0.45] }}
-          transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
-          className="absolute -bottom-40 -right-28 w-[580px] h-[580px] rounded-full bg-gradient-to-tl from-[#E0F2FE]/80 via-[#E0E7FF]/70 to-transparent blur-3xl"
-        />
         <div
-          className="absolute inset-0 opacity-40"
+          className="absolute inset-0 opacity-30"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 20% 25%, rgba(99,102,241,0.06) 0, rgba(99,102,241,0.06) 180px, transparent 181px), radial-gradient(circle at 80% 75%, rgba(79,70,229,0.05) 0, rgba(79,70,229,0.05) 220px, transparent 221px)',
+              'linear-gradient(to right, rgba(56,189,248,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.08) 1px, transparent 1px)',
+            backgroundSize: '36px 36px',
           }}
+        />
+        <motion.div
+          animate={{ scale: [1, 1.06, 1], opacity: [0.35, 0.55, 0.35] }}
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-40 -left-32 w-[540px] h-[540px] rounded-full bg-[#00F0FF]/12 blur-[120px]"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.08, 1], opacity: [0.3, 0.5, 0.3] }}
+          transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+          className="absolute -bottom-40 -right-28 w-[560px] h-[560px] rounded-full bg-[#818CF8]/12 blur-[120px]"
         />
       </div>
 
       {/* Centered Auth Card */}
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-[400px] rounded-[24px] bg-white/95 backdrop-blur-xl border border-slate-200/70 shadow-[0_24px_64px_-16px_rgba(30,41,59,0.12)] px-8 py-9"
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 w-full max-w-[410px] rounded-3xl bg-[#0F172A]/95 backdrop-blur-xl border border-slate-800 shadow-[0_24px_70px_-16px_rgba(0,0,0,0.75)] overflow-hidden"
       >
-        {/* Top Shield Icon */}
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.1, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] via-[#2563EB] to-[#4F46E5] flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(37,99,235,0.45)] preserve-white"
-        >
-          <ShieldCheck className="w-6 h-6 text-white" strokeWidth={2} />
-        </motion.div>
-
-        {/* Title */}
-        <div className="text-center mt-5">
-          <h1
-            className="text-[22px] font-extrabold tracking-tight text-slate-900 font-display"
-            style={{ color: '#0F172A' }}
-          >
-            HIVE 2K27
+        <div className="bg-[#0B1120] px-7 sm:px-9 py-6 text-center border-b border-slate-800">
+          <div className="w-13 h-13 rounded-2xl bg-white p-2 mx-auto flex items-center justify-center shadow-[0_0_24px_rgba(0,240,255,0.22)]">
+            <img
+              src="/images/hive-monogram-dark.png"
+              alt="HIVE 2K27"
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <h1 className="text-xl font-extrabold tracking-tight text-white mt-3.5 font-display">
+            HIVE <span className="text-[#00F0FF]">2K27</span> Admin
           </h1>
-          <p className="text-[13px] text-slate-400 mt-1 font-medium">
-            Admin Portal · Authorized access
+          <p className="text-[11px] text-slate-400 font-semibold tracking-[0.14em] uppercase mt-1">
+            Operations Console
           </p>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-          <AnimatePresence>
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -6, height: 0 }}
-                animate={{ opacity: 1, y: 0, height: 'auto' }}
-                exit={{ opacity: 0, y: -6, height: 0 }}
-                className="overflow-hidden"
+        <div className="px-7 sm:px-9 py-7">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: 'auto' }}
+                  exit={{ opacity: 0, y: -6, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-300">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                    <span>{error}</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div>
+              <label
+                htmlFor="admin-email"
+                className="block text-[12px] font-semibold text-slate-300 mb-1.5"
               >
-                <div className="flex items-center gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                  <span>{error}</span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div>
-            <label
-              htmlFor="admin-email"
-              className="block text-[12px] font-semibold text-slate-700 mb-1.5"
-            >
-              Admin Email
-            </label>
-            <div className="relative flex items-center">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter admin email"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl text-[13.5px] font-medium text-slate-800 bg-[#EEF3FE]/70 focus:bg-white border border-slate-200/90 focus:border-[#3B82F6] focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
-              />
+                Admin Email
+              </label>
+              <div className="relative flex items-center">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none" />
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter admin email"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl text-[13.5px] font-medium text-white bg-[#080C14] border border-slate-700/90 focus:border-[#00F0FF] focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/15 transition-all placeholder:text-slate-500"
+                />
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label
-              htmlFor="admin-password"
-              className="block text-[12px] font-semibold text-slate-700 mb-1.5"
-            >
-              Password
-            </label>
-            <div className="relative flex items-center">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-              <input
-                id="admin-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl text-[13.5px] font-medium text-slate-800 bg-[#EEF3FE]/40 focus:bg-white border border-slate-200/90 focus:border-[#3B82F6] focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 text-slate-400 hover:text-slate-600 transition-colors p-0.5 cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-[12px] font-semibold text-slate-300 mb-1.5"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 pointer-events-none" />
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full h-11 pl-10 pr-10 rounded-xl text-[13.5px] font-medium text-white bg-[#080C14] border border-slate-700/90 focus:border-[#00F0FF] focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/15 transition-all placeholder:text-slate-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 text-slate-400 hover:text-white transition-colors p-1 cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
+
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.985 }}
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 mt-2 rounded-xl bg-[#00F0FF] hover:bg-[#38BDF8] text-[#080C14] text-[14px] font-bold shadow-[0_0_24px_rgba(0,240,255,0.25)] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <span>Sign In to Console</span>
+              )}
+            </motion.button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-[11.5px] text-slate-500">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 font-semibold text-slate-400 hover:text-[#00F0FF] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Public Site</span>
+            </Link>
+            <span>Authorized Personnel Only</span>
           </div>
-
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.985 }}
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] hover:opacity-95 text-white preserve-white text-[14px] font-semibold shadow-[0_10px_24px_-6px_rgba(37,99,235,0.5)] flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Signing in...</span>
-              </>
-            ) : (
-              <span>Admin Login</span>
-            )}
-          </motion.button>
-        </form>
-
-        <p className="text-[11.5px] text-slate-400 text-center mt-5 font-medium">
-          HIVE 2K27 · Secure administrator sign-in
-        </p>
+        </div>
       </motion.div>
     </div>
   );

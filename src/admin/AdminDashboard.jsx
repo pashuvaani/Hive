@@ -160,10 +160,19 @@ export default function AdminDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const refreshAll = useCallback(() => {
-    loadDashboard();
-    loadRegistrations();
-    loadCancelled();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshAll = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        loadDashboard(),
+        loadRegistrations(),
+        loadCancelled(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
   }, [loadDashboard, loadRegistrations, loadCancelled]);
 
   const handleFilterChange = (key, value) => {
@@ -172,6 +181,14 @@ export default function AdminDashboard() {
       if (key === 'verificationStatus' || key === 'registrationStatus') {
         loadRegistrations(next);
       }
+      return next;
+    });
+  };
+
+  const handleApplyPresetFilter = (preset) => {
+    setFilters((prev) => {
+      const next = { ...prev, ...preset };
+      loadRegistrations(next);
       return next;
     });
   };
@@ -264,7 +281,10 @@ export default function AdminDashboard() {
       adminEmail={adminUser?.email || 'hivethehackathon@gmail.com'}
       onLogout={handleLogout}
       onQuickSearch={handleQuickSearch}
+      onRefresh={refreshAll}
+      refreshing={refreshing}
       pendingCount={dashData?.stats?.pending || 0}
+      cancelledCount={dashData?.stats?.cancelled || 0}
       dbConnected={dbConnected}
     >
       <AnimatePresence mode="wait">
@@ -285,6 +305,9 @@ export default function AdminDashboard() {
               onToDateChange={setDashTo}
               onApplyRange={() => loadDashboard(dashFrom, dashTo)}
               onNavigateTab={(tab) => setActiveTab(tab)}
+              recentRegistrations={registrations.slice(0, 5)}
+              onViewDetails={(rec) => setDetailItem(rec)}
+              onOpenNewModal={() => setNewModalOpen(true)}
             />
           </motion.div>
         )}
@@ -302,6 +325,7 @@ export default function AdminDashboard() {
               loading={regLoading}
               filters={filters}
               onFilterChange={handleFilterChange}
+              onApplyPresetFilter={handleApplyPresetFilter}
               onApplyFilters={() => loadRegistrations(filters)}
               onResetFilters={handleResetFilters}
               onOpenNewModal={() => setNewModalOpen(true)}
@@ -439,10 +463,10 @@ export default function AdminDashboard() {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className={`fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold preserve-white ${
+            className={`fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold preserve-white ${
               toast.type === 'error'
-                ? 'bg-rose-600 text-white border-rose-500'
-                : 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white border-sky-400/40'
+                ? 'bg-rose-950/95 text-rose-100 border-rose-500/50'
+                : 'bg-[#0F172A]/95 text-white border-[#00F0FF]/45'
             }`}
           >
             {toast.type === 'error' ? (

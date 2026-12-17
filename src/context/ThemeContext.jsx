@@ -4,8 +4,8 @@ import { ThemeContext } from './theme';
 const THEME_STORAGE_KEY = 'hive-theme-mode';
 
 export function ThemeProvider({ children }) {
-  // Always start in white ('light') mode by default after the intro
-  const [theme, setTheme] = useState('light');
+  // Always start in dark ('dark') mode by default
+  const [theme, setTheme] = useState('dark');
 
   useEffect(() => {
     const root = document.documentElement;

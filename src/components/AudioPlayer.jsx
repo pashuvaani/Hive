@@ -12,20 +12,22 @@ export default function AudioPlayer({ audioRef, visible = true, onStartAudio, on
     const audio = audioRef?.current;
     if (!audio) return;
 
-    setIsPlaying(!audio.paused);
+    const syncState = () => {
+      setIsPlaying(!audio.paused && !audio.muted);
+    };
 
-    const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
-    const onEnded = () => setIsPlaying(false);
+    syncState();
 
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
-    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('play', syncState);
+    audio.addEventListener('pause', syncState);
+    audio.addEventListener('ended', syncState);
+    audio.addEventListener('volumechange', syncState);
 
     return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('play', syncState);
+      audio.removeEventListener('pause', syncState);
+      audio.removeEventListener('ended', syncState);
+      audio.removeEventListener('volumechange', syncState);
     };
   }, [audioRef]);
 
@@ -33,7 +35,7 @@ export default function AudioPlayer({ audioRef, visible = true, onStartAudio, on
     const audio = audioRef?.current;
     if (!audio) return;
 
-    if (audio.paused) {
+    if (audio.paused || audio.muted) {
       if (onStartAudio) {
         onStartAudio();
       } else {

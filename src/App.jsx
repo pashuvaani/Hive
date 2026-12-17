@@ -46,6 +46,9 @@ function AppShell() {
   // Single shared audio ref for automatic background soundtrack
   const audioRef = useRef(null);
   const manualPauseRef = useRef(false);
+  const hasTrimmedSilenceRef = useRef(false);
+  const [introAudioReady, setIntroAudioReady] = useState(false);
+  const [introAudioNeedsGesture, setIntroAudioNeedsGesture] = useState(false);
 
   const tryStartAudio = useCallback(() => {
     const audio = audioRef.current;
@@ -55,38 +58,57 @@ function AppShell() {
     audio.volume = 0.85;
     audio.loop = true;
 
-    // Trim initial 1.0s digital silence so voice starts immediately when played
-    if (audio.currentTime < 1.0) {
-      try {
-        audio.currentTime = 1.0;
-      } catch {
-        // Ignore seek errors before metadata is loaded
-      }
-    }
-
+    // Call play() first so browsers preserve user activation before any initial seek
     const playPromise = audio.play();
     if (playPromise === undefined) {
       manualPauseRef.current = false;
+      setIntroAudioNeedsGesture(false);
+      setIntroAudioReady(true);
       return Promise.resolve(true);
     }
 
     return playPromise
       .then(() => {
+        if (audio.paused || audio.muted) {
+          setIntroAudioNeedsGesture(true);
+          return false;
+        }
         manualPauseRef.current = false;
+        setIntroAudioNeedsGesture(false);
+        setIntroAudioReady(true);
+        if (!hasTrimmedSilenceRef.current && audio.currentTime < 1.0) {
+          try {
+            audio.currentTime = 1.0;
+            hasTrimmedSilenceRef.current = true;
+          } catch {
+            // Ignore seek errors
+          }
+        }
         return true;
       })
       .catch(() => {
+        // Browser blocked unmuted autoplay before user interaction; hold intro start until gesture unlocks sound
+        setIntroAudioNeedsGesture(true);
         return false;
       });
   }, [isAdminRoute]);
 
-  // Attempt direct playback from start & keep genuine user-activation listeners until audio actually starts
+  const pauseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    manualPauseRef.current = true;
+    setIntroAudioNeedsGesture(false);
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+  }, []);
+
+  // Attempt autoplay from frame 1 & unlock continuously on first trusted user gesture
   useEffect(() => {
     if (isAdminRoute) return;
     const audio = audioRef.current;
     if (!audio) return;
 
-    const activationEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+    const activationEvents = ['pointerdown', 'click', 'mouseup', 'touchend', 'keydown'];
     let listenersAttached = false;
 
     const removeActivationListeners = () => {
@@ -103,44 +125,49 @@ function AppShell() {
         removeActivationListeners();
         return;
       }
-      tryStartAudio().then((started) => {
-        if (started) {
-          removeActivationListeners();
-        }
-      });
+      tryStartAudio();
     };
 
     const attachActivationListeners = () => {
       if (listenersAttached) return;
       listenersAttached = true;
       activationEvents.forEach((ev) =>
-        window.addEventListener(ev, handleFirstGesture, { capture: true, passive: true })
+        window.addEventListener(ev, handleFirstGesture, { capture: true })
       );
     };
 
-    const onPlay = () => {
-      manualPauseRef.current = false;
-      removeActivationListeners();
-    };
-
-    const onCanPlay = () => {
-      if (audio.paused && !manualPauseRef.current) {
-        tryStartAudio();
+    const onLoadedMetadata = () => {
+      if (!hasTrimmedSilenceRef.current && audio.currentTime < 1.0) {
+        try {
+          audio.currentTime = 1.0;
+          hasTrimmedSilenceRef.current = true;
+        } catch {
+          // Ignore seek errors
+        }
       }
     };
 
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('canplay', onCanPlay);
-
-    tryStartAudio().then((started) => {
-      if (!started) {
-        attachActivationListeners();
+    const syncPlaybackState = () => {
+      if (!audio.paused && !audio.muted) {
+        manualPauseRef.current = false;
+        setIntroAudioNeedsGesture(false);
+        setIntroAudioReady(true);
+        removeActivationListeners();
       }
-    });
+    };
+
+    attachActivationListeners();
+
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('play', syncPlaybackState);
+    audio.addEventListener('volumechange', syncPlaybackState);
+
+    tryStartAudio();
 
     return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('play', syncPlaybackState);
+      audio.removeEventListener('volumechange', syncPlaybackState);
       removeActivationListeners();
     };
   }, [tryStartAudio, isAdminRoute]);
@@ -183,6 +210,7 @@ function AppShell() {
       <audio
         ref={audioRef}
         src="/audio/hive-intro.mp3"
+        autoPlay
         preload="auto"
         loop
         playsInline
@@ -204,6 +232,8 @@ function AppShell() {
             onSkip={handleFinishLoading}
             showSkip={true}
             onStartAudio={tryStartAudio}
+            audioNeedsGesture={introAudioNeedsGesture}
+            introActive={introAudioReady}
           />
         </div>
       )}
@@ -240,9 +270,7 @@ function AppShell() {
             audioRef={audioRef}
             visible={phase === 'done'}
             onStartAudio={tryStartAudio}
-            onManualPause={() => {
-              manualPauseRef.current = true;
-            }}
+            onManualPause={pauseAudio}
           />
         </div>
 
