@@ -281,7 +281,7 @@ export default function Navbar() {
                 isDark ? 'text-[#00F0FF]' : 'text-[#0284C7]'
               }`}
             >
-              48 HOURS • DATES TO BE ANNOUNCED (TBA) • GADVASU, LUDHIANA
+              48 HOURS • DATES: TBA • GADVASU, LUDHIANA
             </div>
           </div>
         </div>

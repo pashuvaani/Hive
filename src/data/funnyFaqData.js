@@ -112,7 +112,7 @@ export const FUNNY_FAQS = [
     categoryLabel: "🩺 Vet vs Tech",
     tag: "🩺 VET GROUND TRUTH",
     funnyAnswer: "Nope. Your patients already have four legs and unpredictable tempers; you don't need to debug syntax errors to help them. You bring animal-health knowledge. Your tech teammates bring the code. Together, you keep the cow alive and the server running.",
-    punchline: "You don't need to learn Python when your patient is an 800kg buffalo.",
+    punchline: "You don't need to learn Python when your patient is an 800 kg buffalo.",
     corporateAnswer: "Domain subject-matter specialists deliver clinical etiologies while technical peers orchestrate low-latency software pipelines.",
     reactions: { funny: 142, mood: 110, fire: 89 }
   },
@@ -150,7 +150,7 @@ export const FUNNY_FAQS = [
     category: "survival",
     categoryLabel: "🎓 Survival & Advice",
     tag: "🎓 CGPA TRUTH",
-    funnyAnswer: "No. Your university grade sheet isn't entering the room before you. HIVE is about street-smart problem solving, creative hacks, and grit. You can build game-changing tech without possessing a colour-coded study timetable for your colour-coded study timetable.",
+    funnyAnswer: "No. Your university grade sheet isn't entering the room before you. HIVE is about street-smart problem solving, creative hacks, and grit. You can build game-changing tech without possessing a color-coded study timetable for your color-coded study timetable.",
     punchline: "Your GPA won't debug your hardware sensor at 3 AM.",
     corporateAnswer: "We cultivate meritocratic cognitive diversity regardless of standardized collegiate grading distributions.",
     reactions: { funny: 153, mood: 119, fire: 98 }
@@ -163,7 +163,7 @@ export const FUNNY_FAQS = [
     category: "ai_tech",
     categoryLabel: "🤖 AI & Tech Realities",
     tag: "🤖 HYPE DETECTOR",
-    funnyAnswer: "Can you fix a broken relationship with an animated PowerPoint slide? Same answer. AI is a tool, not a magical fairy that cures bovine mastitis by itself. Sometimes the smartest solution isn't a 70-billion parameter transformer — sometimes it's just asking a better clinical question.",
+    funnyAnswer: "Can you fix a broken relationship with an animated PowerPoint slide? Same answer. AI is a tool, not a magical fairy that cures bovine mastitis by itself. Sometimes the smartest solution isn't a 70-billion-parameter transformer — sometimes it's just asking a better clinical question.",
     punchline: "AI is a tool, not a mythical creature that fixes every bug you feed it.",
     corporateAnswer: "Artificial intelligence functions as an augmented decision-support utility aligned with precision physiological interventions.",
     reactions: { funny: 184, mood: 132, fire: 121 }

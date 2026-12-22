@@ -156,13 +156,14 @@ test("Numeric year, gender, age, and custom 'Other' stream validation", () => {
   assert.equal(splitIndianLoc.data.cityState, "Mullanpur, Punjab");
 });
 
-test("Indian mobile validation: strictly /^[6-9]\\d{9}$/, rejects letters, spaces, and symbols", () => {
+test("Indian mobile validation: strictly 10 digits or XXXXX-XXXXX hyphen after 5 digits, rejects letters, spaces, and malformed symbols", () => {
   for (const badPhone of [
     "5876543210",
     "987654321",
     "98765432101",
     "98765 43210",
-    "98765-43210",
+    "9876-543210",
+    "98765--43210",
     "98765abc10",
     "+919876543210",
     " 9876543210",
@@ -179,11 +180,12 @@ test("Indian mobile validation: strictly /^[6-9]\\d{9}$/, rejects letters, space
   for (const goodStart of ["6", "7", "8", "9"]) {
     const res = validateRegistrationPayload(
       makeValidPayload({
-        teamLeadPhone: `${goodStart}876543210`,
+        teamLeadPhone: `${goodStart}8765-43210`,
         alternatePhone: `${goodStart}123456789`,
       })
     );
     assert.equal(res.valid, true);
+    assert.equal(res.data.teamLeadPhone, `${goodStart}876543210`);
   }
 });
 

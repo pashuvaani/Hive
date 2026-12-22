@@ -8,8 +8,10 @@ import {
   INDIAN_STATES,
   STREAM_OPTIONS,
   digitsOnly,
+  formatIndianMobileWithHyphen,
   getCitiesForState,
   isValidCustomIndianCity,
+  normalizeIndianMobileDigits,
   normalizeIndianState,
   resolveCityState,
   resolveCourse,
@@ -87,7 +89,7 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
     const { name, value } = e.target;
     let nextValue = value;
     if (name === 'teamLeadPhone' || name === 'alternatePhone') {
-      nextValue = digitsOnly(value, 10);
+      nextValue = formatIndianMobileWithHyphen(value);
     } else if (name === 'teamLeadAge' || /^member[2-6]Age$/.test(name)) {
       nextValue = digitsOnly(value, 2);
     } else if (/^member[2-6]Year$/.test(name)) {
@@ -174,6 +176,8 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
     try {
       const payload = {
         ...form,
+        teamLeadPhone: normalizeIndianMobileDigits(form.teamLeadPhone),
+        alternatePhone: form.alternatePhone ? normalizeIndianMobileDigits(form.alternatePhone) : '',
         cityState: resolveCityState(form),
         departmentStream: resolveDepartmentStream(form),
         email: form.teamLeadEmail,
@@ -262,11 +266,11 @@ export default function NewRegistrationModal({ open, onClose, onCreated }) {
               </div>
               <div>
                 <label className={labelCls}>Phone (10-digit) *</label>
-                <input type="tel" inputMode="numeric" maxLength={10} name="teamLeadPhone" value={form.teamLeadPhone} onChange={handleChange} placeholder="10-digit mobile" className={inputCls} required />
+                <input type="tel" inputMode="numeric" maxLength={11} name="teamLeadPhone" value={form.teamLeadPhone} onChange={handleChange} placeholder="98765-43210" className={inputCls} required />
               </div>
               <div>
                 <label className={labelCls}>Alternate Phone (10-digit)</label>
-                <input type="tel" inputMode="numeric" maxLength={10} name="alternatePhone" value={form.alternatePhone} onChange={handleChange} placeholder="Optional" className={inputCls} />
+                <input type="tel" inputMode="numeric" maxLength={11} name="alternatePhone" value={form.alternatePhone} onChange={handleChange} placeholder="98765-43210 (optional)" className={inputCls} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>

@@ -15,6 +15,7 @@ import { dispatchRegistrationNotifications } from "../services/notificationServi
 import {
   EMAIL_REGEX,
   INDIAN_MOBILE_REGEX,
+  normalizeIndianMobile,
   PERSONAL_NAME_REGEX,
   ALLOWED_GENDERS,
   isValidAge,
@@ -451,8 +452,8 @@ export const createAdminRegistration = async (req, res) => {
     const email = normalizeEmail(body.email || body.teamLeadEmail);
     const teamName = cleanText(body.teamName);
     const teamLeadName = collapseSpaces(body.teamLeadName);
-    const teamLeadPhone = String(body.teamLeadPhone ?? "").trim();
-    const rawAlternatePhone = String(body.alternatePhone ?? "").trim();
+    const teamLeadPhone = normalizeIndianMobile(String(body.teamLeadPhone ?? "").trim());
+    const rawAlternatePhone = normalizeIndianMobile(String(body.alternatePhone ?? "").trim());
     const alternatePhone = rawAlternatePhone || teamLeadPhone;
     const teamLeadGender = cleanText(body.teamLeadGender);
     const teamLeadAge = cleanText(body.teamLeadAge);

@@ -71,7 +71,7 @@ export default function SquadMatcher() {
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
-    const text = `Join my HIVE 2K27 Squad! I am participating as "${selectedRole.title}" tackling "${selectedChallenge.title}". Build with us at GADVASU Ludhiana (Dates To Be Announced)! https://pashuvaani.com/`;
+    const text = `Join my HIVE 2K27 Squad! I am participating as "${selectedRole.title}" tackling "${selectedChallenge.title}". Build with us at GADVASU Ludhiana (Dates: TBA)! https://pashuvaani.com/`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);

@@ -4,7 +4,7 @@ export const EVENTS = [
     title: '48-Hour Interdisciplinary Hackathon Kickoff',
     category: 'Hackathon',
     badge: 'HACKATHON',
-    date: 'To Be Announced (TBA)',
+    date: 'TBA',
     time: '48 Continuous Hours',
     venue: 'GADVASU Auditorium, Ludhiana, Punjab',
     image: '/images/events-auditorium.jpg',
@@ -19,7 +19,7 @@ export const EVENTS = [
     title: 'Veterinary Tech & AI Showcase',
     category: 'Technology',
     badge: 'TECHNOLOGY',
-    date: 'To Be Announced (TBA)',
+    date: 'TBA',
     time: 'During Hackathon',
     venue: 'Innovation Testbed, GADVASU, Ludhiana',
     image: '/images/cyber-bovine-3d.jpg',
@@ -34,7 +34,7 @@ export const EVENTS = [
     title: 'One Health Innovation Forum',
     category: 'Forum',
     badge: 'ONE HEALTH',
-    date: 'To Be Announced (TBA)',
+    date: 'TBA',
     time: 'During Hackathon',
     venue: 'GADVASU Campus, Ludhiana',
     image: '/images/student-forum.jpg',
@@ -49,7 +49,7 @@ export const EVENTS = [
     title: 'Clinical Diagnostics & AI Workbench',
     category: 'Workshops',
     badge: 'WORKSHOP',
-    date: 'To Be Announced (TBA)',
+    date: 'TBA',
     time: 'Sprint Hours',
     venue: 'GADVASU Clinical Wet Labs',
     image: '/images/hands-on-lab.jpg',
@@ -65,7 +65,7 @@ export const TIMELINE_MILESTONES = [
   {
     year: '2K27',
     title: 'HIVE 2K27',
-    desc: 'The official 48-hour interdisciplinary hackathon where code meets care at GADVASU, Ludhiana, organized by PashuVaani Tech.'
+    desc: 'The official 48-hour interdisciplinary hackathon where code meets care at GADVASU, Ludhiana, organised by PashuVaani Tech.'
   }
 ];
 

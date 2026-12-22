@@ -83,7 +83,7 @@ export default function EventModal({ event, onClose }) {
               onClick={handleRegister}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider"
             >
-              <span>Register For Track</span>
+              <span>Register for Track</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

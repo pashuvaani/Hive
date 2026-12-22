@@ -186,7 +186,7 @@ export const PROBLEM_STATEMENTS = [
     teamSize: "4–5 Members",
     statusBadge: "Active Challenge",
     problem: "Cows, buffaloes, and horses frequently become recumbent (unable to stand) due to injury, post-calving nerve paralysis, or extreme weakness. Commercial hydraulic lifting cranes cost ₹1.5L–₹3L ($2,000+), making them inaccessible for smallholder dairy farmers and gaushalas. Prolonged recumbency causes irreversible muscle necrosis and pressure sores within 48 hours.",
-    solution: "Develop a cost-effective, portable lifting aid or body harness using affordable materials (reinforced steel tubing, PVC/engineered composites, heavy-duty webbed slings, or mechanical winch/pulley systems) that enables 1–2 handlers to safely hoist and support an 400–800kg animal with even load distribution, animal comfort, and zero abdominal trauma.",
+    solution: "Develop a cost-effective, portable lifting aid or body harness using affordable materials (reinforced steel tubing, PVC/engineered composites, heavy-duty webbed slings, or mechanical winch/pulley systems) that enables 1–2 handlers to safely hoist and support a 400–800 kg animal with even load distribution, animal comfort, and zero abdominal trauma.",
     techFocus: [
       "Mechanical Design",
       "Stress & Load Analysis (FEA)",
@@ -247,7 +247,7 @@ export const PROBLEM_STATEMENTS = [
     techShort: "Load-Bypass Splints",
     teamSize: "4–5 Members",
     statusBadge: "Active Challenge",
-    problem: "Lower-limb fractures in large animals often result in euthanasia because animals cannot bear weight safely, and conventional casts easily slip, cause pressure sores, or fail under 400kg+ dynamic load. Conventional orthotic supports are prohibitively expensive and difficult to fit.",
+    problem: "Lower-limb fractures in large animals often result in euthanasia because animals cannot bear weight safely, and conventional casts easily slip, cause pressure sores, or fail under 400 kg+ dynamic load. Conventional orthotic supports are prohibitively expensive and difficult to fit.",
     solution: "Design an external weight-unloading brace or support aid that transfers ground impact forces past the lower limb fracture site to sound proximal skeletal structures (shoulder/stifle), enabling safe, assisted ambulation during bone healing under veterinary guidance.",
     techFocus: [
       "Orthopedic Biomechanics",
@@ -569,7 +569,7 @@ export const PROBLEM_STATEMENTS = [
     techShort: "Audio Spectrogram CNN",
     teamSize: "4–5 Members",
     statusBadge: "Active Challenge",
-    problem: "Bovine Respiratory Disease (BRD) and kennel cough spread rapidly in communal barns and shelters. Subtle coughing patterns, laboured breathing, and lethargy are easily missed during routine chores, allowing outbreaks to escalate before clinical isolation occurs.",
+    problem: "Bovine Respiratory Disease (BRD) and kennel cough spread rapidly in communal barns and shelters. Subtle coughing patterns, labored breathing, and lethargy are easily missed during routine chores, allowing outbreaks to escalate before clinical isolation occurs.",
     solution: "Develop an automated acoustic and visual monitoring system utilizing barn-mounted directional microphones and ambient video to continuously detect, classify, and localize abnormal coughing spikes and reduced activity in shared pens.",
     techFocus: [
       "Bio-Acoustic Audio Analytics (Cough CNN)",

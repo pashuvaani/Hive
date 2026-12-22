@@ -812,7 +812,7 @@ export default function Challenges() {
             </div>
             <div className="glass-card p-5 rounded-2xl border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <span className="text-[#CBD5E1]">
-                <strong className="text-white">Proposing an Open Challenge?</strong> Bring a 1-page problem, species &amp; feasibility summary for organizer sign-off.
+                <strong className="text-white">Proposing an Open Challenge?</strong> Bring a 1-page problem, species &amp; feasibility summary for organiser sign-off.
               </span>
               <Link
                 to="/register?track=OPEN-PROPOSAL"

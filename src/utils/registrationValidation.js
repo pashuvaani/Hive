@@ -16,8 +16,9 @@ export {
   normalizeIndianState,
 };
 
-// Shared frontend rules: 10-digit Indian mobile (6-9), email, min 4-char names, numeric year/age, courses, streams & Indian state/city
+// Shared frontend rules: 10-digit Indian mobile (6-9, supports XXXXX-XXXXX hyphen), email, min 4-char names, numeric year/age, courses, streams & Indian state/city
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
+export const INDIAN_MOBILE_HYPHEN_REGEX = /^[6-9]\d{4}-\d{5}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PERSONAL_NAME_REGEX = /^[A-Za-z\s]+$/;
 export const NUMERIC_YEAR_REGEX = /^(?:[1-6]|20[2-3]\d)$/;
@@ -65,6 +66,22 @@ export function digitsOnly(value, maxLength) {
   return typeof maxLength === 'number' ? digits.slice(0, maxLength) : digits;
 }
 
+// Formats digits into Indian 5+5 hyphenated style (e.g., 98765-43210)
+export function formatIndianMobileWithHyphen(value) {
+  const digits = digitsOnly(value, 10);
+  if (digits.length > 5) {
+    return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+  }
+  return digits;
+}
+
+export function normalizeIndianMobileDigits(value) {
+  const raw = String(value ?? '');
+  if (INDIAN_MOBILE_REGEX.test(raw)) return raw;
+  if (INDIAN_MOBILE_HYPHEN_REGEX.test(raw)) return raw.replace('-', '');
+  return raw;
+}
+
 export function normalizePersonalName(value) {
   return cleanText(value).replace(/\s+/g, ' ').toLowerCase();
 }
@@ -101,8 +118,8 @@ export function validateMinText(value, minLength = 2, label = 'Field') {
 export function validateIndianMobile(value) {
   const raw = String(value ?? '');
   if (!raw.trim()) return '10-digit mobile required';
-  if (!INDIAN_MOBILE_REGEX.test(raw)) {
-    return 'Enter valid 10-digit Indian mobile (starts with 6-9, numeric only)';
+  if (!INDIAN_MOBILE_REGEX.test(raw) && !INDIAN_MOBILE_HYPHEN_REGEX.test(raw)) {
+    return 'Enter valid 10-digit Indian mobile (e.g. 98765-43210, starts with 6-9)';
   }
   return '';
 }
@@ -338,7 +355,7 @@ export function buildNormalizedSubmissionPayload(formData, computedAdditionalMem
     teamName: cleanText(formData.teamName),
     email: normalizeEmail(formData.email),
     teamLeadName: cleanText(formData.teamLeadName).replace(/\s+/g, ' '),
-    teamLeadPhone: String(formData.teamLeadPhone ?? ''),
+    teamLeadPhone: normalizeIndianMobileDigits(formData.teamLeadPhone),
     teamLeadEmail: normalizeEmail(formData.teamLeadEmail),
     teamLeadGender: cleanText(formData.teamLeadGender),
     teamLeadAge: cleanText(formData.teamLeadAge),
@@ -346,7 +363,7 @@ export function buildNormalizedSubmissionPayload(formData, computedAdditionalMem
     challengeTrack: cleanText(formData.challengeTrack) || 'OPEN',
     collegeName: cleanText(formData.collegeName),
     cityState: resolvedCityState,
-    alternatePhone: String(formData.alternatePhone ?? ''),
+    alternatePhone: normalizeIndianMobileDigits(formData.alternatePhone),
     departmentStream: resolvedStream,
     member2Name: cleanText(formData.member2Name).replace(/\s+/g, ' '),
     member2Gender: cleanText(formData.member2Gender),

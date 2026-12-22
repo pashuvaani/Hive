@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Eye, RotateCcw, Download, Search, Loader2, ArchiveX } from 'lucide-react';
 import { formatIstDateTime } from '../adminApi';
+import { formatIndianMobileWithHyphen } from '../../utils/registrationValidation';
 
 export default function CancelledView({
   registrations = [],
@@ -148,7 +149,7 @@ export default function CancelledView({
                         <div className="text-slate-200 font-medium text-[12px]">
                           {rec.teamLeadEmail || rec.email}
                         </div>
-                        <div className="text-slate-500 text-[11px]">{rec.teamLeadPhone}</div>
+                        <div className="text-slate-500 text-[11px]">{formatIndianMobileWithHyphen(rec.teamLeadPhone)}</div>
                       </td>
                       <td className="py-3 px-3 text-slate-400 text-[12px] whitespace-nowrap">
                         {formatIstDateTime(rec.cancelledAt || rec.updatedAt)}

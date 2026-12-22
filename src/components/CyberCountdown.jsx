@@ -12,7 +12,7 @@ export default function CyberCountdown() {
   }, []);
 
   const statusCards = [
-    { label: 'HACKATHON DATES', value: 'TBA', sub: 'TO BE ANNOUNCED', textClass: 'text-[#00F0FF]' },
+    { label: 'HACKATHON DATES', value: 'TBA', sub: 'STAY TUNED', textClass: 'text-[#00F0FF]' },
     { label: 'HACK DURATION', value: '48H', sub: 'NON-STOP INVENTING', textClass: 'text-[#818CF8]' },
     { label: 'VENUE PARTNER', value: 'GADVASU', sub: 'LUDHIANA, PUNJAB', textClass: 'text-emerald-400' },
     { label: 'SQUAD SLOTS', value: 'OPEN', sub: 'PRE-REGISTRATION LIVE', textClass: 'text-[#00F0FF]' },
@@ -33,7 +33,7 @@ export default function CyberCountdown() {
           </span>
           <span className="text-xs sm:text-sm font-mono font-bold tracking-widest text-[#00F0FF] uppercase flex items-center gap-1.5">
             <Radio className="w-4 h-4 animate-pulse text-[#00F0FF]" />
-            <span>HIVE 2K27 STATUS · DATES TO BE ANNOUNCED</span>
+            <span>HIVE 2K27 STATUS · DATES: TBA</span>
           </span>
         </div>
         
@@ -84,7 +84,7 @@ export default function CyberCountdown() {
         <div className="flex items-center gap-3">
           <span className="text-[#94A3B8] flex items-center gap-1">
             <Sparkles className="w-3 h-3 text-[#10B981]" />
-            Official dates announcement soon
+            Official dates: TBA
           </span>
           <span className="text-[#00F0FF] font-bold">.{String(millis).padStart(2, '0')}s</span>
         </div>

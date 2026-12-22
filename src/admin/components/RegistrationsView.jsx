@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatIstDateTime } from '../adminApi';
+import { formatIndianMobileWithHyphen } from '../../utils/registrationValidation';
 
 export default function RegistrationsView({
   registrations = [],
@@ -395,7 +396,7 @@ export default function RegistrationsView({
                           {rec.teamLeadEmail || rec.email}
                         </div>
                         <div className="text-slate-500 text-[11px] tabular-nums">
-                          {rec.teamLeadPhone}
+                          {formatIndianMobileWithHyphen(rec.teamLeadPhone)}
                         </div>
                       </td>
                       <td className="py-3 px-3">
