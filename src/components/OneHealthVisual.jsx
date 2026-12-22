@@ -62,7 +62,7 @@ const PILLARS = [
     desc: 'Ration optimization to cut enteric methane, precision pasture telemetry, bio-waste biorefineries, and watershed pathogen control.',
     quote: '“Efficient nutrition cuts farm feed cost and greenhouse intensity together.”',
     points: [
-      'Least-cost smart ration balancing trims methane per litre of milk',
+      'Least-cost smart ration balancing trims methane per liter of milk',
       'Clean manure-to-energy and bio-waste valorization loops',
       'Heat-stress and air-quality sensing for resilient shelters',
     ],

@@ -25,6 +25,7 @@ import {
   INDIAN_STATES,
   STREAM_OPTIONS,
   digitsOnly,
+  formatIndianMobileWithHyphen,
   getCitiesForState,
   resolveCityState,
   resolveCourse,
@@ -170,14 +171,14 @@ export default function Registration() {
       }
     }
     if (fieldsToCheck.teamLeadPhone !== undefined) {
-      const phone = String(fieldsToCheck.teamLeadPhone ?? '').trim();
+      const phone = digitsOnly(fieldsToCheck.teamLeadPhone, 10);
       if (phone && INDIAN_MOBILE_REGEX.test(phone)) {
         params.set('teamLeadPhone', phone);
         checkedKeys.push('teamLeadPhone');
       }
     }
     if (fieldsToCheck.alternatePhone !== undefined) {
-      const phone = String(fieldsToCheck.alternatePhone ?? '').trim();
+      const phone = digitsOnly(fieldsToCheck.alternatePhone, 10);
       if (phone && INDIAN_MOBILE_REGEX.test(phone)) {
         params.set('alternatePhone', phone);
         checkedKeys.push('alternatePhone');
@@ -221,11 +222,13 @@ export default function Registration() {
     const normLeadEmail = normalizeEmail(formData.teamLeadEmail);
     if (normEmail && EMAIL_REGEX.test(normEmail)) fieldsToCheck.email = normEmail;
     if (normLeadEmail && EMAIL_REGEX.test(normLeadEmail)) fieldsToCheck.teamLeadEmail = normLeadEmail;
-    if (INDIAN_MOBILE_REGEX.test(String(formData.teamLeadPhone ?? ''))) {
-      fieldsToCheck.teamLeadPhone = formData.teamLeadPhone;
+    const leadDigits = digitsOnly(formData.teamLeadPhone, 10);
+    const altDigits = digitsOnly(formData.alternatePhone, 10);
+    if (INDIAN_MOBILE_REGEX.test(leadDigits)) {
+      fieldsToCheck.teamLeadPhone = leadDigits;
     }
-    if (INDIAN_MOBILE_REGEX.test(String(formData.alternatePhone ?? ''))) {
-      fieldsToCheck.alternatePhone = formData.alternatePhone;
+    if (INDIAN_MOBILE_REGEX.test(altDigits)) {
+      fieldsToCheck.alternatePhone = altDigits;
     }
 
     if (Object.keys(fieldsToCheck).length === 0) return;
@@ -248,7 +251,7 @@ export default function Registration() {
     let nextValue = type === 'checkbox' ? checked : value;
 
     if (name === 'teamLeadPhone' || name === 'alternatePhone') {
-      nextValue = digitsOnly(value, 10);
+      nextValue = formatIndianMobileWithHyphen(value);
     } else if (name === 'teamLeadAge' || /^member[2-6]Age$/.test(name)) {
       nextValue = digitsOnly(value, 2);
     } else if (/^member[2-6]Year$/.test(name)) {
@@ -590,7 +593,7 @@ export default function Registration() {
             <div className="p-4 sm:p-5 rounded-2xl bg-[#080C14]/90 border border-emerald-500/40 text-left space-y-2.5 shadow-[0_0_25px_rgba(16,185,129,0.15)] max-w-2xl mx-auto">
               <div className="flex items-center gap-2.5 text-xs sm:text-sm font-mono font-bold text-emerald-400">
                 <Database className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
-                <span>SAVED TO MONGODB, GOOGLE FORM &amp; EMAILED TO ORGANIZERS</span>
+                <span>SAVED TO MONGODB, GOOGLE FORM &amp; EMAILED TO ORGANISERS</span>
               </div>
               <p className="text-xs text-[#CBD5E1] leading-relaxed">
                 Your squad registration is safely stored in our <strong className="text-white">MongoDB database</strong>, synchronized to the <strong className="text-white">official Google Form &amp; Sheets</strong>, and notification has been dispatched to <strong className="text-[#00F0FF]">hivethehackathon@gmail.com</strong>.
@@ -632,7 +635,7 @@ export default function Registration() {
                   <span className="text-[10px] text-[#818CF8] uppercase block">Team Leader</span>
                   <div className="text-white font-bold">{formData.teamLeadName}</div>
                   <div className="text-[#94A3B8] text-[11px]">
-                    {formData.teamLeadPhone} · {formData.teamLeadEmail || formData.email}
+                    {formatIndianMobileWithHyphen(formData.teamLeadPhone)} · {formData.teamLeadEmail || formData.email}
                   </div>
                 </div>
                 <div>
@@ -660,7 +663,7 @@ export default function Registration() {
             {/* Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
-                href={`mailto:hivethehackthone@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
+                href={`mailto:hivethehackathon@gmail.com?subject=${encodeURIComponent(`[HIVE 2K27 Registration] Team ${formData.teamName} (${ticketId})`)}&body=${encodeURIComponent(
 `HIVE 2K27 OFFICIAL REGISTRATION DETAILS
 =======================================
 Ticket ID: ${ticketId}
@@ -669,22 +672,22 @@ Team Size: ${formData.teamSize} Members
 
 TEAM LEAD:
 Name: ${formData.teamLeadName}
-Phone: ${formData.teamLeadPhone}
+Phone: ${formatIndianMobileWithHyphen(formData.teamLeadPhone)}
 Email: ${formData.teamLeadEmail || formData.email}
 
 INSTITUTION & LOCATION:
 College / University: ${formData.collegeName}
 City / State: ${resolvedCityState}
-Alternate Phone: ${formData.alternatePhone || 'N/A'}
+Alternate Phone: ${formData.alternatePhone ? formatIndianMobileWithHyphen(formData.alternatePhone) : 'N/A'}
 Department / Stream: ${resolvedStream || 'N/A'}
 
 SQUAD ROSTER:
-- Leader: ${formData.teamLeadName} (${formData.teamLeadPhone})
+- Leader: ${formData.teamLeadName} (${formatIndianMobileWithHyphen(formData.teamLeadPhone)})
 - Member 2: ${formData.member2Name || 'N/A'} (${member2ResolvedCourse || ''} Yr ${formData.member2Year || ''})
 - Member 3: ${formData.member3Name || 'N/A'} (${member3ResolvedCourse || ''} Yr ${formData.member3Year || ''})
 - Member 4: ${formData.member4Name || 'N/A'} (${member4ResolvedCourse || ''} Yr ${formData.member4Year || ''})
 ${additionalMembersSummary ? `- Additional Members: ${additionalMembersSummary}\n` : ''}
-Sent to hivethehackthone@gmail.com
+Sent to hivethehackathon@gmail.com
 `
                 )}`}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-full font-bold bg-[#080C14] border border-emerald-400/60 text-emerald-400 hover:bg-emerald-500/15 transition-all text-xs sm:text-sm font-display uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
@@ -829,7 +832,7 @@ Sent to hivethehackthone@gmail.com
                     Register Your 4–6 Member Squad.
                   </h1>
                   <p className="text-xs text-white/80 mt-1.5 leading-relaxed">
-                    48 hours of animal health, AI, and engineering at GADVASU, Ludhiana. Get your verifiable PNG pass on submit.
+                    48 hours of animal health, AI, and engineering at GADVASU, Ludhiana. Instant confirmation synced live with Google Sheets &amp; the HIVE database.
                   </p>
                 </div>
 
@@ -1004,15 +1007,15 @@ Sent to hivethehackthone@gmail.com
                           <input
                             type="tel"
                             inputMode="numeric"
-                            pattern="[6-9][0-9]{9}"
+                            pattern="[6-9][0-9]{4}-[0-9]{5}"
                             name="teamLeadPhone"
                             value={formData.teamLeadPhone}
                             onChange={handleChange}
                             onBlur={() =>
                               checkFieldsAvailability({ teamLeadPhone: formData.teamLeadPhone })
                             }
-                            maxLength={10}
-                            placeholder="98XXXXXXXX"
+                            maxLength={11}
+                            placeholder="98765-43210"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
                           {(errors.teamLeadPhone || availabilityErrors.teamLeadPhone) && (
@@ -1229,15 +1232,15 @@ Sent to hivethehackthone@gmail.com
                           <input
                             type="tel"
                             inputMode="numeric"
-                            pattern="[6-9][0-9]{9}"
+                            pattern="[6-9][0-9]{4}-[0-9]{5}"
                             name="alternatePhone"
                             value={formData.alternatePhone}
                             onChange={handleChange}
                             onBlur={() =>
                               checkFieldsAvailability({ alternatePhone: formData.alternatePhone })
                             }
-                            maxLength={10}
-                            placeholder="98XXXXXXXX"
+                            maxLength={11}
+                            placeholder="98765-43210"
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#080C14] border border-white/15 text-white text-sm focus:outline-none focus:border-[#00F0FF]"
                           />
                           {(errors.alternatePhone || availabilityErrors.alternatePhone) && (

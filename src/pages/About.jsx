@@ -87,7 +87,7 @@ export default function About() {
       <section className="relative pt-8 pb-5 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0F172A] border border-[#00F0FF]/40 text-xs font-mono font-bold text-[#00F0FF] uppercase">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>ABOUT HIVE 2K27 · GADVASU LUDHIANA</span>
+          <span>ABOUT HIVE 2K27 &amp; ONE HEALTH · GADVASU, LUDHIANA</span>
         </div>
 
         <h1 className="text-3xl sm:text-5xl font-black text-[#FFFFFF] font-display leading-[1.06] tracking-tight max-w-3xl mx-auto">

@@ -109,7 +109,7 @@ export default function PashuTrustStrip() {
             <span>Viable prototypes advance into PashuVaani incubation &amp; university pilot trials.</span>
           </div>
           <div className="text-[#00F0FF] font-bold whitespace-nowrap">
-            DATES TO BE ANNOUNCED (TBA)
+            DATES: TBA
           </div>
         </div>
       </div>

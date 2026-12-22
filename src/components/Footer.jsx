@@ -59,14 +59,14 @@ export default function Footer() {
                 className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
               >
                 <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
-                <span>+91 7073041236</span>
+                <span>+91 70730-41236</span>
               </a>
               <a
-                href="mailto:hivethehackthone@gmail.com"
+                href="mailto:hivethehackathon@gmail.com"
                 className="inline-flex items-center gap-2 hover:text-[#00F0FF] transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
-                <span>hivethehackthone@gmail.com</span>
+                <span>hivethehackathon@gmail.com</span>
               </a>
             </div>
 
@@ -102,7 +102,7 @@ export default function Footer() {
                 <Link to="/" className="hover:text-[#00F0FF] transition-colors">Home</Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-[#00F0FF] transition-colors">About HIVE & One Health</Link>
+                <Link to="/about" className="hover:text-[#00F0FF] transition-colors">About HIVE 2K27 & One Health</Link>
               </li>
               <li>
                 <Link to="/experience" className="hover:text-[#00F0FF] transition-colors">The 48-Hour Experience</Link>
@@ -189,14 +189,14 @@ export default function Footer() {
                   className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
-                  <span>+91 7073041236</span>
+                  <span>+91 70730-41236</span>
                 </a>
                 <a
-                  href="mailto:hivethehackthone@gmail.com"
+                  href="mailto:hivethehackathon@gmail.com"
                   className="flex items-center gap-2 text-white hover:text-[#00F0FF] transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#00F0FF] flex-shrink-0" />
-                  <span>hivethehackthone@gmail.com</span>
+                  <span>hivethehackathon@gmail.com</span>
                 </a>
               </div>
             </div>

@@ -20,12 +20,12 @@
  *
  * Done! Every time someone submits your Google Form:
  * 1. An instant email with all squad details will be sent directly to:
- *    hivethehackthone@gmail.com
+ *    hivethehackathon@gmail.com
  * 2. It will also relay to your MongoDB backend webhook.
  * =========================================================================
  */
 
-var ADMIN_NOTIFICATION_EMAIL = 'hivethehackthone@gmail.com';
+var ADMIN_NOTIFICATION_EMAIL = 'hivethehackathon@gmail.com';
 var BACKEND_WEBHOOK_URL = 'http://localhost:5000/api/webhook/google-form'; // Replace with production URL when deployed
 
 function onFormSubmit(e) {

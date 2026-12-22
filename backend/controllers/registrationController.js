@@ -6,6 +6,7 @@ import { dispatchRegistrationNotifications } from "../services/notificationServi
 import {
   validateRegistrationPayload,
   normalizeEmail,
+  normalizeIndianMobile,
   EMAIL_REGEX,
   INDIAN_MOBILE_REGEX,
 } from "../utils/registrationValidation.js";
@@ -15,8 +16,8 @@ export const checkRegistrationAvailability = async (req, res) => {
   try {
     const email = normalizeEmail(req.query?.email);
     const teamLeadEmail = normalizeEmail(req.query?.teamLeadEmail);
-    const teamLeadPhone = String(req.query?.teamLeadPhone ?? "").trim();
-    const alternatePhone = String(req.query?.alternatePhone ?? "").trim();
+    const teamLeadPhone = normalizeIndianMobile(String(req.query?.teamLeadPhone ?? "").trim());
+    const alternatePhone = normalizeIndianMobile(String(req.query?.alternatePhone ?? "").trim());
 
     const conflicts = {};
 

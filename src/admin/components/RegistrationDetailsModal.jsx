@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle2, Clock, Ban, RotateCcw, Users, Building2, Ticket } from 'lucide-react';
 import { formatIstDateTime } from '../adminApi';
+import { formatIndianMobileWithHyphen } from '../../utils/registrationValidation';
 
 function DetailField({ label, value }) {
   return (
@@ -38,8 +39,8 @@ export default function RegistrationDetailsModal({
     { label: 'Leader Gender', value: registration.teamLeadGender },
     { label: 'Leader Age', value: registration.teamLeadAge },
     { label: 'Leader Email', value: registration.teamLeadEmail || registration.email },
-    { label: 'Leader Phone', value: registration.teamLeadPhone },
-    { label: 'Alternate Phone', value: registration.alternatePhone },
+    { label: 'Leader Phone', value: formatIndianMobileWithHyphen(registration.teamLeadPhone) },
+    { label: 'Alternate Phone', value: registration.alternatePhone ? formatIndianMobileWithHyphen(registration.alternatePhone) : '' },
     { label: 'Referral Source', value: registration.referralSource },
   ];
 

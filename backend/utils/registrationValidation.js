@@ -2,6 +2,7 @@ import { resolveAndValidateIndianLocation } from "./indiaLocations.js";
 
 // Shared backend validation rules matching the frontend registration form
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
+export const INDIAN_MOBILE_HYPHEN_REGEX = /^[6-9]\d{4}-\d{5}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PERSONAL_NAME_REGEX = /^[A-Za-z\s]+$/;
 export const NUMERIC_YEAR_REGEX = /^(?:[1-6]|20[2-3]\d)$/;
@@ -66,6 +67,13 @@ export function normalizeEmail(value) {
 
 export function normalizePersonalName(value) {
   return collapseSpaces(value).toLowerCase();
+}
+
+export function normalizeIndianMobile(value) {
+  const raw = String(value ?? "");
+  if (INDIAN_MOBILE_REGEX.test(raw)) return raw;
+  if (INDIAN_MOBILE_HYPHEN_REGEX.test(raw)) return raw.replace("-", "");
+  return raw;
 }
 
 export function isValidAge(value) {
@@ -153,7 +161,7 @@ export function normalizeRegistrationPayload(raw = {}) {
     teamName: cleanedTeamName,
     normalizedTeamName: cleanedTeamName.toLowerCase(),
     teamLeadName: collapseSpaces(raw.teamLeadName),
-    teamLeadPhone: String(raw.teamLeadPhone ?? ""),
+    teamLeadPhone: normalizeIndianMobile(raw.teamLeadPhone),
     teamLeadEmail: normalizedTeamLeadEmail,
     normalizedTeamLeadEmail,
     teamLeadGender: cleanText(raw.teamLeadGender),
@@ -162,7 +170,7 @@ export function normalizeRegistrationPayload(raw = {}) {
     challengeTrack: cleanText(raw.challengeTrack) || "OPEN",
     collegeName: cleanText(raw.collegeName),
     cityState: locationCheck.valid ? locationCheck.cityState : cleanText(raw.cityState),
-    alternatePhone: String(raw.alternatePhone ?? ""),
+    alternatePhone: normalizeIndianMobile(raw.alternatePhone),
     collegeType: cleanText(raw.collegeType),
     departmentStream: resolvedStream,
     referralSource: cleanText(raw.referralSource),

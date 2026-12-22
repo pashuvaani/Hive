@@ -64,7 +64,7 @@ export default function AdminShell({
   const truncatedEmail =
     adminEmail && adminEmail.length > 24
       ? `${adminEmail.slice(0, 21)}...`
-      : adminEmail || 'admin@hive.in';
+      : adminEmail || 'hivethehackathon@gmail.com';
 
   const getBadge = (id) => {
     if (id === 'registrations' && pendingCount > 0) {

@@ -12,7 +12,7 @@ export default function Team() {
         <div className="max-w-3xl mx-auto text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F172A] border border-[#00F0FF]/40 text-xs font-mono font-bold text-[#00F0FF] uppercase">
             <Users className="w-3.5 h-3.5" />
-            <span>THE ORGANIZING COMMITTEE</span>
+            <span>THE ORGANISING COMMITTEE</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-white font-display tracking-tight">
@@ -93,7 +93,7 @@ export default function Team() {
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full font-bold bg-[#00F0FF] text-[#080C14] hover:bg-[#818CF8] electric-glow transition-all font-display uppercase tracking-wider text-xs"
           >
             <Sparkles className="w-4 h-4 text-[#080C14]" />
-            <span>Join As A Participant Team</span>
+            <span>Join as a Participant Team</span>
           </Link>
         </div>
       </section>

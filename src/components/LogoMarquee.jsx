@@ -2,7 +2,6 @@ import React from 'react';
 import {
   HiveLogoMark,
   NvidiaLogoMark,
-  PashuVaaniIcon,
   PashuVaaniWordmark,
   VliifLogoMark,
   XyzLogoMark,
@@ -56,27 +55,6 @@ function LogoSequence({ prefix }) {
       <div key={`${prefix}-xyz`} className="flex items-center gap-2.5 shrink-0 px-2">
         <XyzLogoMark className="h-9 sm:h-10 w-auto object-contain" alt=".xyz" />
       </div>
-    ),
-    (
-      <a
-        key={`${prefix}-pashuvaani-icon`}
-        href="https://pashuvaani.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2.5 shrink-0 px-2 hover:opacity-90 transition-opacity"
-      >
-        <div className="w-10 h-10 flex items-center justify-center">
-          <PashuVaaniIcon className="w-full h-full object-contain" alt="PashuVaani Icon" />
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-black font-display text-white">
-            PashuVaani Tech
-          </div>
-          <div className="text-[10px] font-mono text-[#10B981] uppercase">
-            Organiser &amp; Incubator
-          </div>
-        </div>
-      </a>
     ),
   ];
 
